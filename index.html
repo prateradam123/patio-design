@@ -254,6 +254,7 @@ body.closed .openbtn{display:flex}
       <button data-riser="xlcc">XL Smooth Charcoal</button>
     </div>
     <div class="row"><label for="t-accent">Charcoal accent course</label><button class="sw" id="t-accent" role="switch" aria-checked="true"></button></div>
+    <div class="row"><label for="t-pier">Stair pillars</label><button class="sw" id="t-pier" role="switch" aria-checked="true"></button></div>
     <div class="row"><label for="t-rug">Gazebo border</label><button class="sw" id="t-rug" role="switch" aria-checked="false"></button></div>
     <div class="row"><label for="t-furn">Furniture</label><button class="sw" id="t-furn" role="switch" aria-checked="true"></button></div>
     <div class="row"><label>Cooking</label></div>
@@ -657,10 +658,15 @@ const walkB=new T.Group(); walkB.visible=false; scene.add(walkB);
 [[-2.34,-1.17],[PW+1.17,PW+2.34]].forEach(([a,b])=>{const t=-0.68-LIFT2*0.5;box(a,b,-3.5,t,Z0,5,M.riser,{vo:t,parent:walkB});cop(a-.04,b+.04,t,t+COP,Z0,5,COPZ,{uo:a,vo:Z0,parent:walkB},a<0?'-x':'+x');});
 // front wall: 12'-0" + 2' pier + 5' stair + 2' pier + 14'-0"
 // FW[5] is the drawn 5' stair opening; FW[8] opens it to 8' (2' piers move out 1'-6" each side) for the wide garden stair option
-const FW={5:new T.Group(),8:new T.Group()}, FWX={5:[ST0,ST1],8:[ST0-1.5,ST1+1.5]}; scene.add(FW[5],FW[8]); FW[8].visible=false;
+// FW.np: no stair pillars - the retaining wall and seat walls run right to the 5' stair opening
+const FW={5:new T.Group(),8:new T.Group(),np:new T.Group()}, FWX={5:[ST0,ST1],8:[ST0-1.5,ST1+1.5],np:[ST0,ST1]}; scene.add(FW[5],FW[8],FW.np); FW[8].visible=FW.np.visible=false;
+let NOPIER=false;
 [5,8].forEach(k=>{const [a,b]=FWX[k],G=FW[k];
  [retainRun(WALL,a-2,Z1-WALL,Z1,{pz:1,parent:G}),retainRun(b+2,PW-WALL,Z1-WALL,Z1,{pz:1,parent:G})].forEach(m=>m.userData.fw=k);
  seatRun(WALL,a-2,Z1-WALL,Z1,{s:-(COPD-WALL)/2,from:'start',parent:G}); seatRun(b+2,PW-WALL,Z1-WALL,Z1,{e:-(COPD-WALL)/2,from:'end',parent:G});});
+{const [a,b]=FWX.np,G=FW.np;
+ [retainRun(WALL,a,Z1-WALL,Z1,{pz:1,px:1,parent:G}),retainRun(b,PW-WALL,Z1-WALL,Z1,{pz:1,nx:1,parent:G})].forEach(m=>m.userData.fw='np');
+ seatRun(WALL,a,Z1-WALL,Z1,{from:'start',parent:G}); seatRun(b,PW-WALL,Z1-WALL,Z1,{from:'end',parent:G});}
 // 2'x2' piers, projecting 6" past both wall faces: 4 Pisa courses + cap = 24" above the patio
 const PIERTOP=BASE+4*XLC, PCAP=3.875/12, PCAPW=29.125/12;
 // Unilock Ledgestone pillar cap (29-1/8" x 29-1/8" x 3-7/8"), one piece, dark, with the pitched edges Ledgestone is cast with
@@ -677,7 +683,7 @@ function pillarCap(cx,cz,PG){const h=PCAPW/2, sh=new T.Shape();sh.moveTo(-h+.06,
 // optional accent: the top retaining course (the one at patio level, right under the seat wall) in Charcoal Pisa XL Smooth.
 // Same unit and setback as the Granite courses, so the joints line up; it wraps the stair piers at the same course.
 const accent=new T.Group(); scene.add(accent);
-const ACC={5:new T.Group(),8:new T.Group()}; accent.add(ACC[5],ACC[8]); ACC[8].visible=false;
+const ACC={5:new T.Group(),8:new T.Group(),np:new T.Group()}; accent.add(ACC[5],ACC[8],ACC.np); ACC[8].visible=ACC.np.visible=false;
 // option: pavers run all the way to the house instead of the 2' river-rock strip. Field + soldier border wrap the bay,
 // the side walls and walkout caps extend to the house; rock stays only past the patio ends.
 const pavHouse=new T.Group(), pavHouseAcc=new T.Group(); pavHouse.visible=false; scene.add(pavHouse); pavHouse.add(pavHouseAcc);
@@ -1109,7 +1115,7 @@ function ensureStair(v,k){if(SV[v]&&SV[v][k])return SV[v][k];const G=new T.Group
   if(zmax>Z1+5)lamp(SCX0,-1.6,(Z1+zmax)/2+1,K2700,0.9,8);NPAR=null;(SV[v]=SV[v]||{})[k]={g:G,lt,info,night:N,feat:G.userData.feat||null};return SV[v][k];}
 function applyStair(){const k=LIFT>0?2:3,key=YSTAIR==='straight'&&!FILL?'straight':YSTAIR+(FILL?'@f':'');if(key!=='straight')ensureStair(key,k);
   Object.entries(SV).forEach(([v,o])=>[3,2].forEach(n=>{if(!o[n])return;const on=v===key&&n===k;o[n].g.visible=on;if(o[n].night)o[n].night.visible=on;}));
-  const w=YSTAIR==='wide'?8:5;[5,8].forEach(q=>{FW[q].visible=ACC[q].visible=q===w;if(typeof NFW!=='undefined')NFW[q].visible=q===w;});
+  const w=YSTAIR==='wide'?8:NOPIER?'np':5;[5,8,'np'].forEach(q=>{FW[q].visible=ACC[q].visible=q==w;if(typeof NFW!=='undefined')NFW[q].visible=q==w;});
   const cur=key!=='straight'?SV[key][k]:null, f=cur&&cur.feat||null;if(GND.feat!==f||GND.fill!==FILL){GND.feat=f;GND.fill=FILL;applyGround();}}
 // reshape the lawn for the options that are set into it (fire circle, sunken bowl); otherwise the measured yard grade
 function applyGround(){const m=GND.mesh,p=m.geometry.attributes.position,F=GND.feat;
@@ -1376,6 +1382,7 @@ addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 addEventListener('blur',()=>keys.clear());
 function sw(id,fn){const el=document.getElementById(id);el.addEventListener('click',()=>{const on=el.getAttribute('aria-checked')!=='true';el.setAttribute('aria-checked',on);fn(on);});return el;}
 sw('t-furn',on=>{furn.visible=on;});
+sw('t-pier',on=>{NOPIER=!on;applyStair();}); window.__pier=on=>{NOPIER=!on;document.getElementById('t-pier').setAttribute('aria-checked',on);applyStair();};
 $$('[data-seat]').forEach(b=>b.addEventListener('click',()=>{setSeat(b.dataset.seat);press('[data-seat]',b);}));
 window.__seat=m=>{setSeat(m);press('[data-seat]',document.querySelector(`[data-seat="${m}"]`));};
 $$('[data-cook]').forEach(b=>b.addEventListener('click',()=>{setCook(b.dataset.cook==='none'?null:b.dataset.cook);press('[data-cook]',b);}));
@@ -1439,10 +1446,13 @@ function fixture(x,y,z,w,h,d){const m=new T.Mesh(new T.BoxGeometry(w,h,d),glowMa
 function lamp(x,y,z,c,intensity,dist){const l=new T.PointLight(c,intensity,dist,2);l.position.set(x,y,z);(NPAR||nightGroup).add(l);return l;}
 const K3000=0xffc58f, K2700=0xffb46b, capY=SEATTOP-0.06;
 // front-wall cap and pier lights follow the stair opening (5' drawn, 8' with the wide garden stair)
-const NFW={5:new T.Group(),8:new T.Group()}; nightGroup.add(NFW[5],NFW[8]); NFW[8].visible=false;
+const NFW={5:new T.Group(),8:new T.Group(),np:new T.Group()}; nightGroup.add(NFW[5],NFW[8],NFW.np); NFW[8].visible=NFW.np.visible=false;
 NPAR=NFW[5];
 [2.2,5.2,8.2,11.0, 23.2,26.6,30.0,33.0].forEach(x=>{fixture(x,capY,Z1+0.04,0.5,0.06,0.08);lamp(x,0.2,Z1+0.7,K3000,1.1,7);});
 [3.2,6.6,10.0,24.5,28.5,32.4].forEach(x=>{fixture(x,capY,Z1-WALL-0.04,0.5,0.06,0.08);lamp(x,0.9,Z1-WALL-0.7,K3000,0.6,6);});
+NPAR=NFW.np;
+[2.2,5.2,8.2,11.0,13.4, 19.6,23.2,26.6,30.0,33.0].forEach(x=>{fixture(x,capY,Z1+0.04,0.5,0.06,0.08);lamp(x,0.2,Z1+0.7,K3000,1.1,7);});
+[3.2,6.6,10.0,12.8,20.2,24.5,28.5,32.4].forEach(x=>{fixture(x,capY,Z1-WALL-0.04,0.5,0.06,0.08);lamp(x,0.9,Z1-WALL-0.7,K3000,0.6,6);});
 NPAR=NFW[8];
 [2.2,5.2,8.2, 24.6,27.4,30.2,33.0].forEach(x=>{fixture(x,capY,Z1+0.04,0.5,0.06,0.08);lamp(x,0.2,Z1+0.7,K3000,1.1,7);});
 [3.2,6.6, 25.4,28.8,32.4].forEach(x=>{fixture(x,capY,Z1-WALL-0.04,0.5,0.06,0.08);lamp(x,0.9,Z1-WALL-0.7,K3000,0.6,6);});
@@ -2108,7 +2118,7 @@ const LEG=(function(){const el=document.getElementById('legend'),list=document.g
   add(img('gf'),'Door landing inlay','Holland Premier · Granite Fusion · 45° herringbone');
   add(img('endc'),'Coping, stair treads, landing frame','Unilock Endura · Dark Charcoal · Fullnose');
   add(img('pe_gr'),'Seat walls','Unilock Pisa Edge · Granite');
-  add(img('pxlgr'),'Retaining wall + stair pillars','Unilock Pisa XL Smooth · Granite');
+  add(img('pxlgr'),NOPIER?'Retaining wall':'Retaining wall + stair pillars','Unilock Pisa XL Smooth · Granite');
   if(accent.visible)add(img('pxlcc'),'Accent course','Pisa XL Smooth · Midnight Charcoal · second course down');
   if(YSTAIR==='straight')add(col('#37393c'),'Yard stair treads','Pisa XL Smooth coping · Midnight Charcoal · square, chamfered edge');
   add(img(rc?'pxlcc':'pxlgr'),'Stair risers','Pisa XL Smooth · '+(rc?'Midnight Charcoal':'Granite'));
@@ -2145,7 +2155,7 @@ const LEG=(function(){const el=document.getElementById('legend'),list=document.g
  document.getElementById('panel').addEventListener('click',()=>setTimeout(refresh,0));
  return {refresh,areas};})();
 window.__legend=()=>{LEG.refresh();return {rows:[...document.querySelectorAll('#lgList .lgr b')].map(b=>b.textContent),area:document.getElementById('lgArea').innerText,a:LEG.areas()};};
-const SWL=['t-p2bed','t-p2pw','t-p2rock','t-accent','t-rug','t-furn','t-fire','t-hbar','t-person','t-legend'];
+const SWL=['t-p2bed','t-p2pw','t-p2rock','t-accent','t-rug','t-furn','t-fire','t-hbar','t-person','t-legend','t-pier'];
 const SGL=['edge','age','cover','cook','deck','seat','umb','season','lights','dims','riser','steps','lift','ystair','fill'];
 const r2=v=>Math.round(v*100)/100;
 const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
