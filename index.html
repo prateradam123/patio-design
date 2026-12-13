@@ -251,6 +251,11 @@ body.closed .openbtn{display:flex}
       <button data-steps="cake">Wedding cake</button>
       <button data-steps="framed">Framed + inlay</button>
     </div>
+    <div class="row"><label>Accent pavers</label></div>
+    <div class="seg" role="group" aria-label="Accent pavers">
+      <button data-adir="across" aria-pressed="true">Across (soldiers)</button>
+      <button data-adir="along">Lengthwise</button>
+    </div>
     <div class="row"><label>Yard stair caps</label></div>
     <div class="seg" role="group" aria-label="Yard stair caps">
       <button data-ycap="pisa" aria-pressed="true">Pisa XL (as built)</button>
@@ -822,7 +827,16 @@ function pavTex(w,d,bu,bv){const P=10,c=document.createElement('canvas');c.width
     t.needsUpdate=true;};img.src=TEX.gf;return new T.MeshStandardMaterial({map:t,roughness:.9});}
 const stepsF=new T.Group(); scene.add(stepsF); stepsF.visible=false;
 const NF={3:new T.Group(),2:new T.Group()}, FRL={3:[],2:[]}, FRLP={3:[],2:[]}; let STEPMODE='straight';   // FRL: nose light spots, made with the other night lights
-const FR={LD:3.5,TD:15/12,NOSE:8/12,OV:1/12};
+// sized to the steps as built: 30" landing and 12" treads (one Pisa XL block), so ~5" of paver behind each 8" nose
+const FR={LD:2.5,TD:1,NOSE:8/12,OV:1/12};
+// accent strips: pavers either 'across' the strip (soldiers, cut to the strip depth) or 'along' it (lengthwise rows);
+// every strip is registered so the Accent pavers switch can re-lay it
+let ADIR='across'; const STRIPS=[];
+function stripMat(w,d,o){const L=7.88,Wd=3.94,rows=n=>n/Math.max(1,Math.round(n/Wd));
+  if(o==='x')return ADIR==='across'?pavTex(w,d,Wd,Math.min(L,d)):pavTex(w,d,L,d<6?d:rows(d));
+  return ADIR==='across'?pavTex(w,d,Math.min(L,w),Wd):pavTex(w,d,w<6?w:rows(w),L);}
+function stripBox(x0,x1,y0,y1,z0,z1,o,P){const w=(x1-x0)*12,d=(z1-z0)*12;if(w<.5||d<.5)return;const m=box(x0,x1,y0,y1,z0,z1,stripMat(w,d,o),{...P,uo:x0,vo:z0});STRIPS.push({m,w,d,o});return m;}
+function setADir(v){ADIR=v;STRIPS.forEach(s=>{if(s.m.parent)s.m.material=stripMat(s.w,s.d,s.o);});}
 [3,2].forEach(NS=>{const r=NS===3?DR:DR2, NT=NS-1, SL=(NT+2)*r, G=STEPG[NS].F=new T.Group(); stepsF.add(G); G.visible=NS===2;
  const {LD,TD,NOSE,OV}=FR, IN=NOSE-OV, CU=23.625/12, P={parent:G}, PB={parent:G,cast:false};
  const la=BAYC-CAKE_LW/2, lb=BAYC+CAKE_LW/2;
@@ -832,19 +846,16 @@ const FR={LD:3.5,TD:15/12,NOSE:8/12,OV:1/12};
   cop(x0,x1,top-COP,top,zi,z1+OV,M.copX,{...P,uo:BAYC-CU/2,vo:zi},'+z');
   cop(x0,xi0,top-COP,top,Z0,zi,COPZ,{...P,uo:x0,vo:zi},'-x'); cop(xi1,x1,top-COP,top,Z0,zi,COPZ,{...P,uo:xi1,vo:zi},'+x');
   box(xi0,xi1,top-COP,top-.002,zi-B,zi,M.borderX,{...PB,uo:xi0,vo:zi-B});
-  box(xi0,xi1,top-COP,top-.002,Z0,Z0+B,M.borderX,{...PB,uo:xi0,vo:Z0});
-  box(xi0,xi0+B,top-COP,top-.002,Z0+B,zi-B,M.borderZ,{...PB,uo:xi0,vo:Z0+B}); box(xi1-B,xi1,top-COP,top-.002,Z0+B,zi-B,M.borderZ,{...PB,uo:xi1-B,vo:Z0+B});
-  const hx0=xi0+B,hx1=xi1-B,hz0=Z0+B,hz1=zi-B; box(hx0,hx1,top-COP,top-.003,hz0,hz1,herringbone((hx1-hx0)*12,(hz1-hz0)*12),{...PB,uo:hx0,vo:hz0});
+  box(xi0,xi0+B,top-COP,top-.002,Z0,zi-B,M.borderZ,{...PB,uo:xi0,vo:Z0}); box(xi1-B,xi1,top-COP,top-.002,Z0,zi-B,M.borderZ,{...PB,uo:xi1-B,vo:Z0});
+  const hx0=xi0+B,hx1=xi1-B,hz0=Z0,hz1=zi-B; box(hx0,hx1,top-COP,top-.003,hz0,hz1,herringbone((hx1-hx0)*12,(hz1-hz0)*12),{...PB,uo:hx0,vo:hz0});
   [-2.2,0,2.2].forEach(dx=>FRL[NS].push([BAYC+dx,top-COP-0.12,z1+0.03,0.35,0.06,0.04])); FRLP[NS].push([BAYC,top-COP-0.4,z1+0.9]);}
  // treads
  for(let k=1;k<=NT;k++){const top=SL-(k+1)*r, xa=la-k*TD, xb=lb+k*TD, zf=Z0+LD+k*TD, zb=zf-TD, zi=zf-IN, P2={parent:G,cast:false};
   box(xa,xb,-0.6,top-COP,Z0,zf,M.riser,{...P,uo:BAYC-15.75/24,vo:top-COP});
   cop(xa-OV,xb+OV,top-COP,top,zi,zf+OV,M.copX,{...P,uo:BAYC-CU/2,vo:zi},'+z');
   cop(xa-OV,xa+IN,top-COP,top,Z0,zi,COPZ,{...P,uo:xa-OV,vo:zi},'-x'); cop(xb-IN,xb+OV,top-COP,top,Z0,zi,COPZ,{...P,uo:xb-IN,vo:zi},'+x');
-  const sw=(TD-IN)*12;   // 8" accent strip
-  box(xa+IN,xb-IN,top-COP,top-.003,zb,zi,pavTex((xb-xa-2*IN)*12,sw,3.94,7.88),{...P2,uo:xa+IN,vo:zb});
-  box(xa+IN,xa+TD,top-COP,top-.003,Z0,zb,pavTex(sw,(zb-Z0)*12,7.88,3.94),{...P2,uo:xa+IN,vo:Z0});
-  box(xb-TD,xb-IN,top-COP,top-.003,Z0,zb,pavTex(sw,(zb-Z0)*12,7.88,3.94),{...P2,uo:xb-TD,vo:Z0});
+  stripBox(xa+IN,xb-IN,top-COP,top-.003,zb,zi,'x',P2);
+  stripBox(xa+IN,xa+TD,top-COP,top-.003,Z0,zb,'z',P2); stripBox(xb-TD,xb-IN,top-COP,top-.003,Z0,zb,'z',P2);
   [-3,-1,1,3].forEach(dx=>FRL[NS].push([BAYC+dx,top-COP-0.12,zf+0.03,0.35,0.06,0.04])); [-2.5,2.5].forEach(dx=>FRLP[NS].push([BAYC+dx,top-COP-0.4,zf+0.9]));
   [xa-0.03,xb+0.03].forEach(x=>FRL[NS].push([x,top-COP-0.12,(Z0+zf)/2,0.04,0.06,0.35]));}
  // patio border wraps the bottom tread
@@ -1178,8 +1189,10 @@ function firePit(G,cx,cz,TL){const R=1.85, H=1.15;
   accent(G,k,L){return B._acc(G,k,L,1,YARD[k].n);},
   deep(G,k,L){const g=gk(k),[n]=best([4,5,6,7],n=>-g(Z1+(n-1)*1.25)/n,.54);return B._acc(G,k,L,1.25,n);},
   _acc(G,k,L,TW,n){const g=gk(k),r=-g(Z1+(n-1)*TW)/n,{NOSE,OV}=FR,IN=NOSE-OV,P={parent:G},PB={parent:G,cast:false},a=ST0,b=ST1,W=(b-a)*12;
-    const step=(top,z0,z1,dep)=>{cop(a-OV,b+OV,top-COP,top,z1-IN,z1+OV,M.copX,{...P,uo:(a+b)/2-23.625/24,vo:z1-IN},'+z');
-      const sd=(z1-IN-z0)*12;if(sd>.5)box(a,b,top-COP,top-.003,z0,z1-IN,sd>=7?pavTex(W,sd,3.94,7.88):pavTex(W,sd,7.88,sd),{...PB,uo:a,vo:z0});};
+    // nose across the front plus a return down each open end, mitred at the corners, so each strip is framed in black
+    const step=(top,z0,z1)=>{cop(a-OV,b+OV,top-COP,top,z1-IN,z1+OV,M.copX,{...P,uo:(a+b)/2-23.625/24,vo:z1-IN},'+z');
+      cop(a-OV,a+IN,top-COP,top,z0,z1-IN,COPZ,{...P,uo:a-OV,vo:z0},'-x'); cop(b-IN,b+OV,top-COP,top,z0,z1-IN,COPZ,{...P,uo:b-IN,vo:z0},'+x');
+      stripBox(a+IN,b-IN,top-COP,top-.003,z0,z1-IN,'x',PB);};
     box(a,b,-4,-COP,Z1-WALL,Z1,M.riser,{...P,uo:a,vo:-COP}); step(0,Z1-WALL,Z1);
     for(let i=1;i<n;i++){const top=-r*i,z0=Z1+(i-1)*TW,z1=Z1+i*TW;box(a,b,-6.5,top-COP,z0,z1,M.riser,{...P,uo:a,vo:top-COP});step(top,z0,z1);
       nose(L,(a+b)/2-1.4,top,z1);nose(L,(a+b)/2+1.4,top,z1);}
@@ -1470,6 +1483,8 @@ sw('t-fire',on=>{flames.forEach(f=>f.visible=on);fireLight.visible=on;});
 $$('[data-steps]').forEach(b=>b.addEventListener('click',()=>{setSteps(b.dataset.steps);press('[data-steps]',b);}));
 window.__steps=k=>{setSteps(k);press('[data-steps]',document.querySelector(`[data-steps="${k}"]`));};
 $$('[data-ycap]').forEach(b=>b.addEventListener('click',()=>{setYCap(b.dataset.ycap);press('[data-ycap]',b);}));
+$$('[data-adir]').forEach(b=>b.addEventListener('click',()=>{setADir(b.dataset.adir);press('[data-adir]',b);}));
+window.__adir=k=>{setADir(k);press('[data-adir]',document.querySelector(`[data-adir="${k}"]`));};
 window.__ycap=k=>{setYCap(k);press('[data-ycap]',document.querySelector(`[data-ycap="${k}"]`));};
 // patio height: 3 door steps (as drawn) or 2 door steps with the patio one riser (7-3/4") higher and one more yard step.
 // The patio stays put; the house, lawn and neighbor drop by the riser, and the step sets swap.
@@ -2196,7 +2211,7 @@ const LEG=(function(){const el=document.getElementById('legend'),list=document.g
   add(img('gf'),'Patio field','Unilock Beacon Hill Smooth · Granite Fusion · random 3-piece');
   add(img('bhdc'),gzRug.visible?'Border + gazebo border':'Border','Unilock Holland Premier · Dark Charcoal · one soldier course');
   add(img('gf'),'Door landing inlay','Holland Premier · Granite Fusion · 45° herringbone'+(STEPMODE==='framed'?', inside a charcoal border row':''));
-  if(STEPMODE==='framed')add(img('gf'),'Door step accent strips','Holland Premier · Granite Fusion · soldier course, 8" behind each nose');
+  if(STEPMODE==='framed')add(img('gf'),'Door step accent strips','Holland Premier · Granite Fusion · ~5" behind each nose, '+(ADIR==='across'?'soldiers cut to fit':'laid lengthwise'));
   if(STEPMODE==='framed')add(img('endc'),'Door step noses + landing frame','Endura fullnose · Dark Charcoal · cut to 8" (1" overhang), mitred corners');
   add(img('endc'),'Coping, stair treads, landing frame','Unilock Endura · Dark Charcoal · Fullnose');
   add(img('pe_gr'),'Seat walls','Unilock Pisa Edge · Granite');
@@ -2204,7 +2219,7 @@ const LEG=(function(){const el=document.getElementById('legend'),list=document.g
   if(accent.visible)add(img('pxlcc'),'Accent course','Pisa XL Smooth · Midnight Charcoal · second course down');
   if(YSTAIR==='straight')add(col('#37393c'),'Yard stair treads',YCAPM==='endura'?'Endura fullnose · Dark Charcoal · long units, trimmed to 13" (1" overhang)':'Pisa XL Smooth coping · Midnight Charcoal · square, chamfered edge');
   if(YSTAIR==='accent'||YSTAIR==='deep'){add(img('endc'),'Yard stair noses','Endura fullnose · Dark Charcoal · cut to 8" (1" overhang)');
-    add(img('gf'),'Yard stair accent strips','Holland Premier · Granite Fusion · '+(YSTAIR==='deep'?'8" soldier course (risers reset 15" apart)':'~5" strip, pavers cut (built 12" spacing)'));}
+    add(img('gf'),'Yard stair accent strips','Holland Premier · Granite Fusion · '+(YSTAIR==='deep'?'8" strip (risers reset 15" apart)':'~5" strip (built 12" spacing)')+', '+(ADIR==='across'?'soldiers':'lengthwise')+', framed by Endura returns at the ends');}
   add(img(rc?'pxlcc':'pxlgr'),'Stair risers','Pisa XL Smooth · '+(rc?'Midnight Charcoal':'Granite'));
   add(img('endc')+';filter:brightness(.72)','Pillar caps','Unilock Ledgestone · 29⅛" square, dark');
   add(col('#6e4b36'),'Gazebo','Yardistry 12×14 with Steel · Mocha Brown, black steel trusses, graphite roof');
@@ -2240,7 +2255,7 @@ const LEG=(function(){const el=document.getElementById('legend'),list=document.g
  return {refresh,areas};})();
 window.__legend=()=>{LEG.refresh();return {rows:[...document.querySelectorAll('#lgList .lgr b')].map(b=>b.textContent),area:document.getElementById('lgArea').innerText,a:LEG.areas()};};
 const SWL=['t-p2bed','t-p2pw','t-p2rock','t-accent','t-rug','t-furn','t-fire','t-hbar','t-person','t-legend','t-pier'];
-const SGL=['edge','age','cover','cook','deck','seat','umb','season','lights','dims','riser','steps','lift','ystair','fill','ycap'];
+const SGL=['edge','age','cover','cook','deck','seat','umb','season','lights','dims','riser','steps','lift','ystair','fill','ycap','adir'];
 const r2=v=>Math.round(v*100)/100;
 const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const dec=t=>JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/')))));
