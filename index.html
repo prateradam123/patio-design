@@ -229,6 +229,8 @@ body.closed .openbtn{display:flex}
     <div class="row"><label>Yard stairs</label></div>
     <div class="seg wrap" role="group" aria-label="Yard stairs">
       <button data-ystair="straight" aria-pressed="true">Straight 5'</button>
+      <button data-ystair="accent">Endura + accent (as built)</button>
+      <button data-ystair="deep">Deep treads + accent (rebuild)</button>
       <button data-ystair="cake">Wedding cake</button>
       <button data-ystair="cascade">Cascade</button>
       <button data-ystair="terrace">Fire-pit terrace</button>
@@ -1169,6 +1171,18 @@ function firePit(G,cx,cz,TL){const R=1.85, H=1.15;
   wide(G,k,L){const g=gk(k),[a,b]=FWX[8],TW=1.25,[n,r]=best([3,4,5,6,7],n=>-g(Z1+(n-1)*TW)/n,.48),P={parent:G};openTread(G,a,b);
     for(let i=1;i<n;i++){const top=-r*i,z0=Z1+(i-1)*TW,z1=Z1+i*TW;box(a,b,-6.5,top-COP,z0,z1,M.riser,{...P,uo:a,vo:top-COP});
       cop(a-.03,b+.03,top-COP,top,z0,z1+.06,M.copX,{...P,uo:a,vo:z0-.04},'+z');nose(L,(a+b)/2-2.2,top,z1);nose(L,(a+b)/2+2.2,top,z1);}
+    return {n,r};},
+  // Endura fullnose nose (Dark Charcoal, cut to 8": 7" on the block + 1" overhang) with a Holland Premier Granite Fusion
+  // accent strip behind it. 'accent' keeps the built 12" riser spacing (so the strip is only ~5", pavers cut down);
+  // 'deep' resets the risers 15" apart for an 8" soldier strip like the door steps (stair grows ~1.5' into the yard)
+  accent(G,k,L){return B._acc(G,k,L,1,YARD[k].n);},
+  deep(G,k,L){const g=gk(k),[n]=best([4,5,6,7],n=>-g(Z1+(n-1)*1.25)/n,.54);return B._acc(G,k,L,1.25,n);},
+  _acc(G,k,L,TW,n){const g=gk(k),r=-g(Z1+(n-1)*TW)/n,{NOSE,OV}=FR,IN=NOSE-OV,P={parent:G},PB={parent:G,cast:false},a=ST0,b=ST1,W=(b-a)*12;
+    const step=(top,z0,z1,dep)=>{cop(a-OV,b+OV,top-COP,top,z1-IN,z1+OV,M.copX,{...P,uo:(a+b)/2-23.625/24,vo:z1-IN},'+z');
+      const sd=(z1-IN-z0)*12;if(sd>.5)box(a,b,top-COP,top-.003,z0,z1-IN,sd>=7?pavTex(W,sd,3.94,7.88):pavTex(W,sd,7.88,sd),{...PB,uo:a,vo:z0});};
+    box(a,b,-4,-COP,Z1-WALL,Z1,M.riser,{...P,uo:a,vo:-COP}); step(0,Z1-WALL,Z1);
+    for(let i=1;i<n;i++){const top=-r*i,z0=Z1+(i-1)*TW,z1=Z1+i*TW;box(a,b,-6.5,top-COP,z0,z1,M.riser,{...P,uo:a,vo:top-COP});step(top,z0,z1);
+      nose(L,(a+b)/2-1.4,top,z1);nose(L,(a+b)/2+1.4,top,z1);}
     return {n,r};}};
  STB=B;
 })();
@@ -2189,6 +2203,8 @@ const LEG=(function(){const el=document.getElementById('legend'),list=document.g
   add(img('pxlgr'),NOPIER?'Retaining wall':'Retaining wall + stair pillars','Unilock Pisa XL Smooth · Granite');
   if(accent.visible)add(img('pxlcc'),'Accent course','Pisa XL Smooth · Midnight Charcoal · second course down');
   if(YSTAIR==='straight')add(col('#37393c'),'Yard stair treads',YCAPM==='endura'?'Endura fullnose · Dark Charcoal · long units, trimmed to 13" (1" overhang)':'Pisa XL Smooth coping · Midnight Charcoal · square, chamfered edge');
+  if(YSTAIR==='accent'||YSTAIR==='deep'){add(img('endc'),'Yard stair noses','Endura fullnose · Dark Charcoal · cut to 8" (1" overhang)');
+    add(img('gf'),'Yard stair accent strips','Holland Premier · Granite Fusion · '+(YSTAIR==='deep'?'8" soldier course (risers reset 15" apart)':'~5" strip, pavers cut (built 12" spacing)'));}
   add(img(rc?'pxlcc':'pxlgr'),'Stair risers','Pisa XL Smooth · '+(rc?'Midnight Charcoal':'Granite'));
   add(img('endc')+';filter:brightness(.72)','Pillar caps','Unilock Ledgestone · 29⅛" square, dark');
   add(col('#6e4b36'),'Gazebo','Yardistry 12×14 with Steel · Mocha Brown, black steel trusses, graphite roof');
