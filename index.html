@@ -845,9 +845,8 @@ function setADir(v){ADIR=v;STRIPS.forEach(s=>{if(s.m.parent)s.m.material=stripMa
   box(la,lb,-0.6,top-COP,Z0,z1,M.riser,{...P,uo:BAYC-15.75/24,vo:top-COP});
   cop(x0,x1,top-COP,top,zi,z1+OV,M.copX,{...P,uo:BAYC-CU/2,vo:zi},'+z');
   cop(x0,xi0,top-COP,top,Z0,zi,COPZ,{...P,uo:x0,vo:zi},'-x'); cop(xi1,x1,top-COP,top,Z0,zi,COPZ,{...P,uo:xi1,vo:zi},'+x');
-  box(xi0,xi1,top-COP,top-.002,zi-B,zi,M.borderX,{...PB,uo:xi0,vo:zi-B});
-  box(xi0,xi0+B,top-COP,top-.002,Z0,zi-B,M.borderZ,{...PB,uo:xi0,vo:Z0}); box(xi1-B,xi1,top-COP,top-.002,Z0,zi-B,M.borderZ,{...PB,uo:xi1-B,vo:Z0});
-  const hx0=xi0+B,hx1=xi1-B,hz0=Z0,hz1=zi-B; box(hx0,hx1,top-COP,top-.003,hz0,hz1,herringbone((hx1-hx0)*12,(hz1-hz0)*12),{...PB,uo:hx0,vo:hz0});
+  // herringbone straight inside the coping frame (no inner border row: the black coping is the frame)
+  const hx0=xi0,hx1=xi1,hz0=Z0,hz1=zi; box(hx0,hx1,top-COP,top-.003,hz0,hz1,herringbone((hx1-hx0)*12,(hz1-hz0)*12),{...PB,uo:hx0,vo:hz0});
   [-2.2,0,2.2].forEach(dx=>FRL[NS].push([BAYC+dx,top-COP-0.12,z1+0.03,0.35,0.06,0.04])); FRLP[NS].push([BAYC,top-COP-0.4,z1+0.9]);}
  // treads
  for(let k=1;k<=NT;k++){const top=SL-(k+1)*r, xa=la-k*TD, xb=lb+k*TD, zf=Z0+LD+k*TD, zb=zf-TD, zi=zf-IN, P2={parent:G,cast:false};
@@ -2210,7 +2209,7 @@ const LEG=(function(){const el=document.getElementById('legend'),list=document.g
   const rb=document.querySelector('[data-riser][aria-pressed="true"]'),rc=!!rb&&rb.dataset.riser==='xlcc';
   add(img('gf'),'Patio field','Unilock Beacon Hill Smooth · Granite Fusion · random 3-piece');
   add(img('bhdc'),gzRug.visible?'Border + gazebo border':'Border','Unilock Holland Premier · Dark Charcoal · one soldier course');
-  add(img('gf'),'Door landing inlay','Holland Premier · Granite Fusion · 45° herringbone'+(STEPMODE==='framed'?', inside a charcoal border row':''));
+  add(img('gf'),'Door landing inlay','Holland Premier · Granite Fusion · 45° herringbone'+(STEPMODE==='framed'?', straight inside the coping frame':''));
   if(STEPMODE==='framed')add(img('gf'),'Door step accent strips','Holland Premier · Granite Fusion · ~5" behind each nose, '+(ADIR==='across'?'soldiers cut to fit':'laid lengthwise'));
   if(STEPMODE==='framed')add(img('endc'),'Door step noses + landing frame','Endura fullnose · Dark Charcoal · cut to 8" (1" overhang), mitred corners');
   add(img('endc'),'Coping, stair treads, landing frame','Unilock Endura · Dark Charcoal · Fullnose');
