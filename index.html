@@ -247,6 +247,12 @@ body.closed .openbtn{display:flex}
     <div class="seg" role="group" aria-label="Door steps">
       <button data-steps="straight" aria-pressed="true">Straight</button>
       <button data-steps="cake">Wedding cake</button>
+      <button data-steps="framed">Framed + inlay</button>
+    </div>
+    <div class="row"><label>Yard stair caps</label></div>
+    <div class="seg" role="group" aria-label="Yard stair caps">
+      <button data-ycap="pisa" aria-pressed="true">Pisa XL (as built)</button>
+      <button data-ycap="endura">Endura fullnose</button>
     </div>
     <div class="row"><label>Stair risers</label></div>
     <div class="seg" role="group" aria-label="Stair risers">
@@ -391,13 +397,14 @@ const M={
 function pivot(g,cx,cz){g.parent.updateMatrixWorld(true);const P=new T.Group();P.position.set(cx,0,cz);g.parent.add(P);P.updateMatrixWorld(true);P.attach(g);return P;}
 // box in world coordinates (x0..x1, y0..y1, z0..z1) with world-scaled UVs
 const glassMeshes=[];
+var COLLECT=null;   // when set, box()/cop()/pisaCapRow() push the meshes they make into it
 function box(x0,x1,y0,y1,z0,z1,mat,opts={}){
   const g=new T.BoxGeometry(x1-x0,y1-y0,z1-z0); g.translate((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);
   const p=g.attributes.position,n=g.attributes.normal,uv=g.attributes.uv;
   const uo=opts.uo||0, vo=opts.vo||0;
   for(let i=0;i<p.count;i++){const nx=Math.abs(n.getX(i)),nz=Math.abs(n.getZ(i));
     if(nx>.5)uv.setXY(i,p.getZ(i),p.getY(i)-vo); else if(nz>.5)uv.setXY(i,p.getX(i)-uo,p.getY(i)-vo); else uv.setXY(i,p.getX(i)-uo,p.getZ(i)-vo);}
-  const m=new T.Mesh(g,mat); if(mat===M.glass)glassMeshes.push(m); m.castShadow=opts.cast!==false; m.receiveShadow=true; (opts.parent||scene).add(m); return m;
+  const m=new T.Mesh(g,mat); if(COLLECT)COLLECT.push(m); if(mat===M.glass)glassMeshes.push(m); m.castShadow=opts.cast!==false; m.receiveShadow=true; (opts.parent||scene).add(m); return m;
 }
 
 // ---- block textures built from the real unit sizes (inches), filled with crops of Unilock's photos
@@ -606,7 +613,7 @@ function noseRun(a0,a1,y0,y1,e,side,o){const r=(y1-y0)/2,yc=(y0+y1)/2,N=12,ax=si
   [[a0,-1],[a1,1]].forEach(([a,dir])=>{const c=P(a,yc,e);uv.push(a-uOff,.5);const d=ax?[dir,0,0]:[0,0,dir];
     for(let i=0;i<N;i++)tri(c,ring[i][dir<0?0:1],ring[i+1][dir<0?0:1],d);});
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
-  const m=new T.Mesh(g,M.copX);m.castShadow=o.cast!==false;m.receiveShadow=true;(o.parent||scene).add(m);return m;}
+  const m=new T.Mesh(g,M.copX);if(COLLECT)COLLECT.push(m);m.castShadow=o.cast!==false;m.receiveShadow=true;(o.parent||scene).add(m);return m;}
 function cop(x0,x1,y0,y1,z0,z1,mat,o,side,lim){if(!side)return box(x0,x1,y0,y1,z0,z1,mat,o);
   const ax=side[1]==='z',A0=ax?x0:z0,A1=ax?x1:z1,l0=lim?Math.max(A0,lim[0]):A0,l1=lim?Math.min(A1,lim[1]):A1,R=(y1-y0)/2,sg=side[0]==='+'?1:-1;
   const seg=(a,b,inset)=>{if(b-a<1e-4)return;let X0=x0,X1=x1,Z0_=z0,Z1_=z1;if(ax){X0=a;X1=b;}else{Z0_=a;Z1_=b;}
@@ -628,9 +635,10 @@ function pisaCapGeo(len){const k=len.toFixed(3);if(TCAP_GEO[k])return TCAP_GEO[k
   sh.moveTo(0,0);sh.lineTo(D,0);sh.lineTo(D,H-c);sh.lineTo(D-c,H);sh.lineTo(0,H);sh.lineTo(0,0);
   const g=new T.ExtrudeGeometry(sh,{depth:len,bevelEnabled:false});g.rotateY(-Math.PI/2);g.translate(len,0,0);   // profile in (z,y) with the chamfer toward +z, run along +x
   return TCAP_GEO[k]=g;}
+const YCAP={pisa:[],endura:[]};
 function pisaCapRow(parent,x0,x1,top,zFront){const{L,D,H,gap}=TCAP,W=x1-x0,n=Math.ceil(W/L-1e-6),off=(W-n*L)/2;
   for(let i=0;i<n;i++){const a=Math.max(x0,x0+off+i*L),b=Math.min(x1,x0+off+(i+1)*L);if(b-a<.05)continue;
-    const m=new T.Mesh(pisaCapGeo(b-a-gap),TCAP_MAT);m.position.set(a+gap/2,top-H,zFront+TCAP.over-D);
+    const m=new T.Mesh(pisaCapGeo(b-a-gap),TCAP_MAT);if(COLLECT)COLLECT.push(m);m.position.set(a+gap/2,top-H,zFront+TCAP.over-D);
     m.castShadow=m.receiveShadow=true;(parent||scene).add(m);}}
 function retainRun(x0,x1,z0,z1,o={}){const top=o.top==null?BASE:o.top,mat=o.mat||M.xlGranite,P={vo:BASE};if(o.parent)P.parent=o.parent;let first=null;
   for(let k=0,y1=top;;k++){const s=k*XSB,last=y1-XLC<=-4.4,y0=last?-7:y1-XLC;
@@ -709,7 +717,10 @@ const NR=YARD[3].n, RISE=YARD[3].rise;
 // treads: one piece deep (no seam across the step), joints centred on the stair so each tread is a full 24" unit in the
 // middle with an equal cut at each end, lined up step to step; riser joints centred the same way
 [3,2].forEach(k=>{const SC=(ST0+ST1)/2, tu=SC-23.625/24, ru=SC-15.75/24, n=YARD[k].n, rise=YARD[k].rise, P={parent:YARD[k].g};
- const tread=(top,z0,z1)=>pisaCapRow(P.parent,ST0,ST1,top,z1);
+ // Pisa XL caps turned lengthwise (as built) or Endura fullnose, Dark Charcoal, long units along the step, trimmed to 13"
+ // (12" tread + 1" overhang); the option meshes are collected so the Yard stair caps switch can swap them
+ const tread=(top,z0,z1)=>{COLLECT=YCAP.pisa;pisaCapRow(P.parent,ST0,ST1,top,z1);
+   COLLECT=YCAP.endura;cop(ST0-1/12,ST1+1/12,top-COP,top,z0,z1+1/12,M.copX,{...P,uo:(ST0+ST1)/2-23.625/24,vo:z0},'+z');COLLECT=null;};
  box(ST0,ST1,-4,-COP,Z1-WALL,Z1,M.riser,{...P,uo:ru,vo:-COP}); tread(0,Z1-WALL,Z1);
  for(let i=1;i<n;i++){const top=-rise*i, z0=Z1+(i-1), z1=Z1+i;
    box(ST0,ST1,-5.5,top-COP,z0,z1,M.riser,{...P,uo:ru,vo:top-COP}); tread(top,z0,z1);}});
@@ -789,7 +800,59 @@ const CAKE_LW=7;   // wedding-cake landing: 7'-0" wide, centred on the 6' slider
    if(G===o.S){box(a-B,a,-0.6,0.02,Z0,Z0+B,M.borderZ,{...PH,uo:a-B,vo:Z0});box(b,b+B,-0.6,0.02,Z0,Z0+B,M.borderZ,{...PH,uo:b,vo:Z0});}
    else{box(a-B,a,-0.6,0.02,Z0,Z0+B,M.borderZ,{...PH,uo:a-B,vo:Z0});box(b,b+B,-0.6,0.02,Z0,Z0+B,M.borderZ,{...PH,uo:b,vo:Z0});
      box(a-B,Math.max(a,BAY0),-0.6,0.02,B,Z0,M.borderZ,{...PH,uo:a-B,vo:B});box(Math.min(b,BAY1),b+B,-0.6,0.02,B,Z0,M.borderZ,{...PH,uo:Math.min(b,BAY1),vo:B});}});});
-function setSteps(m){const cake=m==='cake';stepsS.visible=phS.visible=!cake;stepsW.visible=phW.visible=cake;BAYHUG.forEach(o=>o.visible=!cake);}
+// Framed + inlay door steps (mockup): a 7' x 3'-6" landing framed in Endura fullnose (Dark Charcoal) cut to 8" deep
+// (7" on the block + 1" overhang), mitred round the corners, a row of the charcoal border inside the frame and along the
+// house, and a 45-degree Granite Fusion herringbone field. Each tread below wraps the front and both sides like the
+// wedding cake but 15" deep: 8" of Holland Premier Granite Fusion soldiers behind an 8" Endura fullnose nose.
+function pavTex(w,d,bu,bv){const P=10,c=document.createElement('canvas');c.width=Math.max(8,Math.round(w*P));c.height=Math.max(8,Math.round(d*P));
+  const g=c.getContext('2d');g.fillStyle='#8d8b86';g.fillRect(0,0,c.width,c.height);
+  const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=8;t.repeat.set(12/w,12/d);
+  const img=new Image();img.onload=()=>{const sc=document.createElement('canvas');sc.width=img.width;sc.height=img.height;const sg=sc.getContext('2d');sg.drawImage(img,0,0);
+    const D=sg.getImageData(0,0,sc.width,sc.height).data,lum=(x,y)=>{const i=(y*sc.width+x)*4;return D[i]*.3+D[i+1]*.59+D[i+2]*.11;};
+    const SW=64;const patch=()=>{let best=null;for(let k=0;k<16;k++){const x=Math.random()*(sc.width-SW)|0,y=Math.random()*(sc.height-SW)|0;let worst=1e9,tot=0,n=0;
+        for(let yy=0;yy<SW;yy+=4){let s2=0,m=0;for(let xx=0;xx<SW;xx+=4){s2+=lum(x+xx,y+yy);m++;}const v=s2/m;tot+=v;n++;worst=Math.min(worst,v);}
+        for(let xx=0;xx<SW;xx+=4){let s2=0,m=0;for(let yy=0;yy<SW;yy+=4){s2+=lum(x+xx,y+yy);m++;}worst=Math.min(worst,s2/m);}
+        const sco=worst-tot/n;if(!best||sco>best[0])best=[sco,x,y];}return best;};
+    for(let i=0;i*bu<w+bu;i++)for(let j=0;j*bv<d+bv;j++){const x=i*bu*P,y=j*bv*P,ww=bu*P,hh=bv*P;
+      const pk=patch();g.drawImage(sc,pk[1],pk[2],SW,SW,x,y,ww,hh);
+      const k=Math.random();g.fillStyle=k<.5?`rgba(255,255,255,${k*.08})`:`rgba(0,0,0,${(k-.5)*.12})`;g.fillRect(x,y,ww,hh);
+      g.strokeStyle='rgba(30,30,30,.85)';g.lineWidth=1.3;g.strokeRect(x,y,ww,hh);}
+    t.needsUpdate=true;};img.src=TEX.gf;return new T.MeshStandardMaterial({map:t,roughness:.9});}
+const stepsF=new T.Group(); scene.add(stepsF); stepsF.visible=false;
+const NF={3:new T.Group(),2:new T.Group()}, FRL={3:[],2:[]}, FRLP={3:[],2:[]}; let STEPMODE='straight';   // FRL: nose light spots, made with the other night lights
+const FR={LD:3.5,TD:15/12,NOSE:8/12,OV:1/12};
+[3,2].forEach(NS=>{const r=NS===3?DR:DR2, NT=NS-1, SL=(NT+2)*r, G=STEPG[NS].F=new T.Group(); stepsF.add(G); G.visible=NS===2;
+ const {LD,TD,NOSE,OV}=FR, IN=NOSE-OV, CU=23.625/12, P={parent:G}, PB={parent:G,cast:false};
+ const la=BAYC-CAKE_LW/2, lb=BAYC+CAKE_LW/2;
+ // landing
+ {const top=SL-r, z1=Z0+LD, x0=la-OV, x1=lb+OV, zi=z1-IN, xi0=la+IN, xi1=lb-IN;
+  box(la,lb,-0.6,top-COP,Z0,z1,M.riser,{...P,uo:BAYC-15.75/24,vo:top-COP});
+  cop(x0,x1,top-COP,top,zi,z1+OV,M.copX,{...P,uo:BAYC-CU/2,vo:zi},'+z');
+  cop(x0,xi0,top-COP,top,Z0,zi,COPZ,{...P,uo:x0,vo:zi},'-x'); cop(xi1,x1,top-COP,top,Z0,zi,COPZ,{...P,uo:xi1,vo:zi},'+x');
+  box(xi0,xi1,top-COP,top-.002,zi-B,zi,M.borderX,{...PB,uo:xi0,vo:zi-B});
+  box(xi0,xi1,top-COP,top-.002,Z0,Z0+B,M.borderX,{...PB,uo:xi0,vo:Z0});
+  box(xi0,xi0+B,top-COP,top-.002,Z0+B,zi-B,M.borderZ,{...PB,uo:xi0,vo:Z0+B}); box(xi1-B,xi1,top-COP,top-.002,Z0+B,zi-B,M.borderZ,{...PB,uo:xi1-B,vo:Z0+B});
+  const hx0=xi0+B,hx1=xi1-B,hz0=Z0+B,hz1=zi-B; box(hx0,hx1,top-COP,top-.003,hz0,hz1,herringbone((hx1-hx0)*12,(hz1-hz0)*12),{...PB,uo:hx0,vo:hz0});
+  [-2.2,0,2.2].forEach(dx=>FRL[NS].push([BAYC+dx,top-COP-0.12,z1+0.03,0.35,0.06,0.04])); FRLP[NS].push([BAYC,top-COP-0.4,z1+0.9]);}
+ // treads
+ for(let k=1;k<=NT;k++){const top=SL-(k+1)*r, xa=la-k*TD, xb=lb+k*TD, zf=Z0+LD+k*TD, zb=zf-TD, zi=zf-IN, P2={parent:G,cast:false};
+  box(xa,xb,-0.6,top-COP,Z0,zf,M.riser,{...P,uo:BAYC-15.75/24,vo:top-COP});
+  cop(xa-OV,xb+OV,top-COP,top,zi,zf+OV,M.copX,{...P,uo:BAYC-CU/2,vo:zi},'+z');
+  cop(xa-OV,xa+IN,top-COP,top,Z0,zi,COPZ,{...P,uo:xa-OV,vo:zi},'-x'); cop(xb-IN,xb+OV,top-COP,top,Z0,zi,COPZ,{...P,uo:xb-IN,vo:zi},'+x');
+  const sw=(TD-IN)*12;   // 8" accent strip
+  box(xa+IN,xb-IN,top-COP,top-.003,zb,zi,pavTex((xb-xa-2*IN)*12,sw,3.94,7.88),{...P2,uo:xa+IN,vo:zb});
+  box(xa+IN,xa+TD,top-COP,top-.003,Z0,zb,pavTex(sw,(zb-Z0)*12,7.88,3.94),{...P2,uo:xa+IN,vo:Z0});
+  box(xb-TD,xb-IN,top-COP,top-.003,Z0,zb,pavTex(sw,(zb-Z0)*12,7.88,3.94),{...P2,uo:xb-TD,vo:Z0});
+  [-3,-1,1,3].forEach(dx=>FRL[NS].push([BAYC+dx,top-COP-0.12,zf+0.03,0.35,0.06,0.04])); [-2.5,2.5].forEach(dx=>FRLP[NS].push([BAYC+dx,top-COP-0.4,zf+0.9]));
+  [xa-0.03,xb+0.03].forEach(x=>FRL[NS].push([x,top-COP-0.12,(Z0+zf)/2,0.04,0.06,0.35]));}
+ // patio border wraps the bottom tread
+ {const TT=NT*TD, zF=Z0+LD+TT, ca=la-TT, cb=lb+TT, PP={cast:false,parent:G};
+  box(ca-B,ca,-0.6,0.02,Z0+B,zF,M.borderZ,{...PP,uo:ca-B,vo:Z0+B}); box(cb,cb+B,-0.6,0.02,Z0+B,zF,M.borderZ,{...PP,uo:cb,vo:Z0+B});
+  box(ca-B,cb+B,-0.6,0.02,zF,zF+B,M.borderX,{...PP,uo:ca-B,vo:zF});}});
+function setSteps(m){STEPMODE=m;const cake=m==='cake',fr=m==='framed';stepsS.visible=phS.visible=m==='straight';stepsW.visible=phW.visible=cake;stepsF.visible=fr;
+  BAYHUG.forEach(o=>o.visible=m==='straight');const n=LIFT>0?2:3;[3,2].forEach(k=>{if(typeof ND!=='undefined'){ND[k].visible=!fr&&k===n;NF[k].visible=fr&&k===n;}});}
+function setYCap(m){YCAP.pisa.forEach(o=>o.visible=m==='pisa');YCAP.endura.forEach(o=>o.visible=m==='endura');YCAPM=m;}
+let YCAPM='pisa'; setYCap('pisa');
 // Yardistry 12 x 14 Gazebo with Steel (YM12983), long side along the house, posts 12" off the west and front seat walls.
 // From Yardistry's layout drawing: roof 14'-1" x 12'-1", posts 12'-10 3/8" x 10'-10 3/8" outside to outside (6x8 posts with
 // classic plinths), 7'-0 1/4" clear to the bottom of the arched steel trusses, 10'-4 3/4" to the peak, 21-degree hip roof
@@ -1392,10 +1455,12 @@ $$('[data-umb]').forEach(b=>b.addEventListener('click',()=>{setUmb(b.dataset.umb
 sw('t-fire',on=>{flames.forEach(f=>f.visible=on);fireLight.visible=on;});
 $$('[data-steps]').forEach(b=>b.addEventListener('click',()=>{setSteps(b.dataset.steps);press('[data-steps]',b);}));
 window.__steps=k=>{setSteps(k);press('[data-steps]',document.querySelector(`[data-steps="${k}"]`));};
+$$('[data-ycap]').forEach(b=>b.addEventListener('click',()=>{setYCap(b.dataset.ycap);press('[data-ycap]',b);}));
+window.__ycap=k=>{setYCap(k);press('[data-ycap]',document.querySelector(`[data-ycap="${k}"]`));};
 // patio height: 3 door steps (as drawn) or 2 door steps with the patio one riser (7-3/4") higher and one more yard step.
 // The patio stays put; the house, lawn and neighbor drop by the riser, and the step sets swap.
 function setLift(n){n=+n;const was=LIFT;LIFT=n===2?LIFT2:0;const d=LIFT-was;worldG.position.y=-LIFT;
-  [3,2].forEach(k=>{const on=k===n,o=STEPG[k];o.S.visible=o.W.visible=o.pS.visible=o.pW.visible=on;ND[k].visible=on;});applyStair();
+  [3,2].forEach(k=>{const on=k===n,o=STEPG[k];o.S.visible=o.W.visible=o.pS.visible=o.pW.visible=o.F.visible=on;ND[k].visible=on&&STEPMODE!=='framed';NF[k].visible=on&&STEPMODE==='framed';});applyStair();
   walkB.visible=n===2; doorLamp.position.y=SILL+4-LIFT;
   ['yard','stairs','east','west'].forEach(k=>V[k].p[1]=eye(V[k].p[2])); V.door.p[1]=SILL-LIFT-(LIFT?DR2:DR)+EYE; if(V.neighbor)V.neighbor.p[1]=ground(27)+7.1;
   // standing in the yard, you stay on the lawn (it just dropped); on the patio or the steps you stay where you are
@@ -1463,7 +1528,8 @@ fixture(WALL+0.04,capY,5.4,0.08,0.06,0.5); lamp(WALL+0.7,0.9,5.4,K3000,0.5,5);
 [5,8].forEach(q=>{NPAR=NFW[q];const [s0,s1]=FWX[q];[[s0-2,s0,1],[s1,s1+2,-1]].forEach(([a,b,sd])=>{const cx=(a+b)/2, sx=sd>0?b:a;
   fixture(cx,PIERTOP-0.05,Z1+0.5+0.04,0.5,0.06,0.08); lamp(cx,PIERTOP-0.6,Z1+1.1,K3000,0.9,6);
   fixture(sx+sd*0.04,PIERTOP-0.05,Z1-0.5,0.08,0.06,0.5); lamp(sx+sd*0.6,PIERTOP-0.6,Z1-0.5,K3000,0.6,5);});});NPAR=null;
-const NL={3:new T.Group(),2:new T.Group()}, ND={3:new T.Group(),2:new T.Group()}; nightGroup.add(NL[3],NL[2],ND[3],ND[2]); NL[2].visible=ND[2].visible=false;
+const NL={3:new T.Group(),2:new T.Group()}, ND={3:new T.Group(),2:new T.Group()}; nightGroup.add(NL[3],NL[2],ND[3],ND[2],NF[3],NF[2]); NL[2].visible=ND[2].visible=false; NF[3].visible=NF[2].visible=false;
+[3,2].forEach(k=>{NPAR=NF[k];FRL[k].forEach(a=>fixture(...a));FRLP[k].forEach(([x,y,z])=>lamp(x,y,z,K3000,0.7,4));});NPAR=null;
 const SCX0=(ST0+ST1)/2;
 [3,2].forEach(k=>{NPAR=NL[k];for(let i=0;i<YARD[k].n;i++){const top=-YARD[k].rise*i, z=Z1+i+0.01;[ST0+1.1,ST1-1.1].forEach(x=>fixture(x,top-COP-0.22,z,0.35,0.08,0.04));}
  NPAR=ND[k];for(let t=1;t<k+1;t++)[BAY0+1.5,BAY1-1.5].forEach(x=>fixture(x,(k+1-t)*(k===3?DR:DR2)-COP-0.22,Z0+2.5+(t-1)*11/12+0.07,0.35,0.08,0.04));
@@ -2115,12 +2181,14 @@ const LEG=(function(){const el=document.getElementById('legend'),list=document.g
   const rb=document.querySelector('[data-riser][aria-pressed="true"]'),rc=!!rb&&rb.dataset.riser==='xlcc';
   add(img('gf'),'Patio field','Unilock Beacon Hill Smooth · Granite Fusion · random 3-piece');
   add(img('bhdc'),gzRug.visible?'Border + gazebo border':'Border','Unilock Holland Premier · Dark Charcoal · one soldier course');
-  add(img('gf'),'Door landing inlay','Holland Premier · Granite Fusion · 45° herringbone');
+  add(img('gf'),'Door landing inlay','Holland Premier · Granite Fusion · 45° herringbone'+(STEPMODE==='framed'?', inside a charcoal border row':''));
+  if(STEPMODE==='framed')add(img('gf'),'Door step accent strips','Holland Premier · Granite Fusion · soldier course, 8" behind each nose');
+  if(STEPMODE==='framed')add(img('endc'),'Door step noses + landing frame','Endura fullnose · Dark Charcoal · cut to 8" (1" overhang), mitred corners');
   add(img('endc'),'Coping, stair treads, landing frame','Unilock Endura · Dark Charcoal · Fullnose');
   add(img('pe_gr'),'Seat walls','Unilock Pisa Edge · Granite');
   add(img('pxlgr'),NOPIER?'Retaining wall':'Retaining wall + stair pillars','Unilock Pisa XL Smooth · Granite');
   if(accent.visible)add(img('pxlcc'),'Accent course','Pisa XL Smooth · Midnight Charcoal · second course down');
-  if(YSTAIR==='straight')add(col('#37393c'),'Yard stair treads','Pisa XL Smooth coping · Midnight Charcoal · square, chamfered edge');
+  if(YSTAIR==='straight')add(col('#37393c'),'Yard stair treads',YCAPM==='endura'?'Endura fullnose · Dark Charcoal · long units, trimmed to 13" (1" overhang)':'Pisa XL Smooth coping · Midnight Charcoal · square, chamfered edge');
   add(img(rc?'pxlcc':'pxlgr'),'Stair risers','Pisa XL Smooth · '+(rc?'Midnight Charcoal':'Granite'));
   add(img('endc')+';filter:brightness(.72)','Pillar caps','Unilock Ledgestone · 29⅛" square, dark');
   add(col('#6e4b36'),'Gazebo','Yardistry 12×14 with Steel · Mocha Brown, black steel trusses, graphite roof');
@@ -2156,7 +2224,7 @@ const LEG=(function(){const el=document.getElementById('legend'),list=document.g
  return {refresh,areas};})();
 window.__legend=()=>{LEG.refresh();return {rows:[...document.querySelectorAll('#lgList .lgr b')].map(b=>b.textContent),area:document.getElementById('lgArea').innerText,a:LEG.areas()};};
 const SWL=['t-p2bed','t-p2pw','t-p2rock','t-accent','t-rug','t-furn','t-fire','t-hbar','t-person','t-legend','t-pier'];
-const SGL=['edge','age','cover','cook','deck','seat','umb','season','lights','dims','riser','steps','lift','ystair','fill'];
+const SGL=['edge','age','cover','cook','deck','seat','umb','season','lights','dims','riser','steps','lift','ystair','fill','ycap'];
 const r2=v=>Math.round(v*100)/100;
 const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const dec=t=>JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/')))));
