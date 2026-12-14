@@ -533,7 +533,7 @@ const HX0=-4, HX1=36;                           // 40' back wall: patio 4' in fr
 const BAY0=HX0+11.42, BAY1=BAY0+10, BAYC=BAY0+5;  // 10' bay bump-out with the slider, 2' deep, 11'-5" from the east corner
 const WALL=1.0, BASE=-2/12;                     // 12" walls; first seat course starts 2" below the patio
 const EDGE=3.625/12, XLC=5.875/12, COP=2.375/12, COPD=14/12;
-const SEATTOP=BASE+5*EDGE;                      // 5 Pisa Edge courses -> 16.1" above patio, + 2-3/8" coping = 18.5" seat
+const SEATTOP=BASE+3*XLC;                       // as built: 3 Pisa XL courses -> 15.6" above patio, + 2-3/8" coping = 18" seat
 const SILL=31/12;                               // slider sill 31" above the patio (4 risers of 7-3/4")
 const ST0=14, ST1=19;                           // yard stair: 14'-0" of wall, 5'-0" stair, 16'-0" of wall
 // yard grade from the site: 21" of fall from the house to the front of the patio (contractor), and 33" measured from the
@@ -661,7 +661,7 @@ function retainRun(x0,x1,z0,z1,o={}){const top=o.top==null?BASE:o.top,mat=o.mat|
 // at the stair pier or the walkout end, not at the corner. c = {s:extend start, e:extend end, from:'start'|'end'}
 // As built: the Pisa Edge seat wall sits straight on the top granite Pisa XL course - no cap band (so from the yard:
 // granite courses, the charcoal accent course, one granite course, the seat wall, its charcoal coping).
-function seatRun(x0,x1,z0,z1,c={}){const PP=c.parent?{parent:c.parent}:{};box(x0+0.01,x1-0.01,BASE,SEATTOP,z0+0.01,z1-0.01,M.edge,{vo:BASE,...PP});
+function seatRun(x0,x1,z0,z1,c={}){const PP=c.parent?{parent:c.parent}:{};box(x0+0.01,x1-0.01,BASE,SEATTOP,z0+0.01,z1-0.01,M.xlGranite,{vo:BASE,...PP});
   const alongX=(x1-x0)>(z1-z0), ov=(COPD-WALL)/2, ox=alongX?0:ov, oz=alongX?ov:0, s0=c.s||0, s1=c.e||0;
   const a0=(alongX?x0:z0)-s0, a1=(alongX?x1:z1)+s1, org=c.from==='end'?a1:a0;
   // rounded edge toward the seating (patio) side; side runs stay square where the front run butts in at the corner
@@ -685,9 +685,11 @@ const walkB=new T.Group(); walkB.visible=false; scene.add(walkB);
 const FW={5:new T.Group(),8:new T.Group(),np:new T.Group(),ep:new T.Group()}, FWX={5:[ST0,ST1],8:[ST0-1.5,ST1+1.5],np:[ST0,ST1],ep:[ST0,ST1]};
 scene.add(FW[5],FW[8],FW.np,FW.ep); FW[8].visible=FW.np.visible=FW.ep.visible=false;
 let NOPIER=false, PEND='pier';
+// stair pillars as built: 23-5/8" wide, yard face flush with the wall, patio face 16" past the seat wall's patio face
+const PLW=23.625/12, PZ0=Z1-WALL-16/12, PZ1=Z1;
 [5,8].forEach(k=>{const [a,b]=FWX[k],G=FW[k];
- [retainRun(WALL,a-2,Z1-WALL,Z1,{pz:1,parent:G}),retainRun(b+2,PW-WALL,Z1-WALL,Z1,{pz:1,parent:G})].forEach(m=>m.userData.fw=k);
- seatRun(WALL,a-2,Z1-WALL,Z1,{s:-(COPD-WALL)/2,from:'start',parent:G}); seatRun(b+2,PW-WALL,Z1-WALL,Z1,{e:-(COPD-WALL)/2,from:'end',parent:G});});
+ [retainRun(WALL,a-PLW,Z1-WALL,Z1,{pz:1,parent:G}),retainRun(b+PLW,PW-WALL,Z1-WALL,Z1,{pz:1,parent:G})].forEach(m=>m.userData.fw=k);
+ seatRun(WALL,a-PLW,Z1-WALL,Z1,{s:-(COPD-WALL)/2,from:'start',parent:G}); seatRun(b+PLW,PW-WALL,Z1-WALL,Z1,{e:-(COPD-WALL)/2,from:'end',parent:G});});
 {const [a,b]=FWX.np,G=FW.np;
  [retainRun(WALL,a,Z1-WALL,Z1,{pz:1,px:1,parent:G}),retainRun(b,PW-WALL,Z1-WALL,Z1,{pz:1,nx:1,parent:G})].forEach(m=>m.userData.fw='np');
  seatRun(WALL,a,Z1-WALL,Z1,{from:'start',parent:G}); seatRun(b,PW-WALL,Z1-WALL,Z1,{from:'end',parent:G});}
@@ -698,19 +700,18 @@ const EP={L:16/12,D:16/12,OV:1/12}, EPTOP=SEATTOP+XLC;
  const pz0=Z1-WALL-2/12,pz1=Z1;
  [[a-EP.L,a],[b,b+EP.L]].forEach(([x0,x1])=>{box(x0,x1,BASE,EPTOP,pz0,pz1,M.xlGranite,{vo:BASE,parent:G});
    box(x0-EP.OV,x1+EP.OV,EPTOP,EPTOP+COP,pz0-EP.OV,pz1+EP.OV,M.copX,{parent:G,uo:x0,vo:pz0});});}
-// 2'x2' piers, projecting 6" past both wall faces: 4 Pisa courses + cap = 24" above the patio
-const PIERTOP=BASE+4*XLC, PCAP=3.875/12, PCAPW=29.125/12;
-// Unilock Ledgestone pillar cap (29-1/8" x 29-1/8" x 3-7/8"), one piece, dark, with the pitched edges Ledgestone is cast with
+// piers as built: 5 Pisa XL courses + a 3" cap (two Pisa XL coping pieces side by side, ~1" overhang all round)
+const PIERTOP=BASE+5*XLC, PCAP=3/12, PCAPW=29.125/12;
 M.ledge=new T.MeshStandardMaterial({map:tex('endc',1.6),color:0xb4b4b4,roughness:.95});
-function pillarCap(cx,cz,PG){const h=PCAPW/2, sh=new T.Shape();sh.moveTo(-h+.06,-h+.06);sh.lineTo(h-.06,-h+.06);sh.lineTo(h-.06,h-.06);sh.lineTo(-h+.06,h-.06);
+function pillarCap(cx,cz,PG,w=PCAPW,d=PCAPW){const h=w/2,hd=d/2, sh=new T.Shape();sh.moveTo(-h+.06,-hd+.06);sh.lineTo(h-.06,-hd+.06);sh.lineTo(h-.06,hd-.06);sh.lineTo(-h+.06,hd-.06);
   const g=new T.ExtrudeGeometry(sh,{depth:PCAP-.07,bevelEnabled:true,bevelThickness:.035,bevelSize:.06,bevelSegments:2,curveSegments:1});
   g.rotateX(-Math.PI/2);g.translate(cx,PIERTOP+.035,cz);
   const p=g.attributes.position,n=g.attributes.normal,uv=g.attributes.uv;   // world-scaled UVs like box()
   g.computeVertexNormals();for(let i=0;i<p.count;i++){const ny=Math.abs(n.getY(i)),nx=Math.abs(n.getX(i));
     if(ny>.7)uv.setXY(i,p.getX(i),p.getZ(i));else if(nx>.5)uv.setXY(i,p.getZ(i),p.getY(i));else uv.setXY(i,p.getX(i),p.getY(i));}
   const m=new T.Mesh(g,M.ledge);m.castShadow=m.receiveShadow=true;(PG||scene).add(m);return m;}
-[5,8].forEach(k=>{const [s0,s1]=FWX[k];[[s0-2,s0],[s1,s1+2]].forEach(([a,b])=>{const m=box(a,b,-7,PIERTOP,Z1-1.5,Z1+.5,M.xlGranite,{vo:BASE,parent:FW[k]});
-  m.userData.fw=k;retain.push(m);pillarCap((a+b)/2,Z1-.5,FW[k]);});});
+[5,8].forEach(k=>{const [s0,s1]=FWX[k];[[s0-PLW,s0],[s1,s1+PLW]].forEach(([a,b])=>{const m=box(a,b,-7,PIERTOP,PZ0,PZ1,M.xlGranite,{vo:BASE,parent:FW[k]});
+  m.userData.fw=k;retain.push(m);pillarCap((a+b)/2,(PZ0+PZ1)/2,FW[k],PLW+2/12,PZ1-PZ0+2/12);});});
 // optional accent: the top retaining course (the one at patio level, right under the seat wall) in Charcoal Pisa XL Smooth.
 // Same unit and setback as the Granite courses, so the joints line up; it wraps the stair piers at the same course.
 const accent=new T.Group(); scene.add(accent);
@@ -1575,9 +1576,9 @@ NPAR=null;
 [7,10.5,14,Z1-1.5].forEach(z=>{fixture(-0.04,capY,z,0.08,0.06,0.5);lamp(-0.7,0.1,z,K3000,0.9,6.5);});
 fixture(WALL+0.04,capY,5.4,0.08,0.06,0.5); lamp(WALL+0.7,0.9,5.4,K3000,0.5,5);
 // pier lights tucked under each cap, washing down the yard face and the stair-side face
-[5,8].forEach(q=>{NPAR=NFW[q];const [s0,s1]=FWX[q];[[s0-2,s0,1],[s1,s1+2,-1]].forEach(([a,b,sd])=>{const cx=(a+b)/2, sx=sd>0?b:a;
-  fixture(cx,PIERTOP-0.05,Z1+0.5+0.04,0.5,0.06,0.08); lamp(cx,PIERTOP-0.6,Z1+1.1,K3000,0.9,6);
-  fixture(sx+sd*0.04,PIERTOP-0.05,Z1-0.5,0.08,0.06,0.5); lamp(sx+sd*0.6,PIERTOP-0.6,Z1-0.5,K3000,0.6,5);});});NPAR=null;
+[5,8].forEach(q=>{NPAR=NFW[q];const [s0,s1]=FWX[q];[[s0-PLW,s0,1],[s1,s1+PLW,-1]].forEach(([a,b,sd])=>{const cx=(a+b)/2, sx=sd>0?b:a, zc=(PZ0+PZ1)/2;
+  fixture(cx,PIERTOP-0.05,PZ1+0.04,0.5,0.06,0.08); lamp(cx,PIERTOP-0.6,PZ1+0.6,K3000,0.9,6);
+  fixture(sx+sd*0.04,PIERTOP-0.05,zc,0.08,0.06,0.5); lamp(sx+sd*0.6,PIERTOP-0.6,zc,K3000,0.6,5);});});NPAR=null;
 const NL={3:new T.Group(),2:new T.Group()}, ND={3:new T.Group(),2:new T.Group()}; nightGroup.add(NL[3],NL[2],ND[3],ND[2],NF[3],NF[2]); NL[2].visible=ND[2].visible=false; NF[3].visible=NF[2].visible=false;
 [3,2].forEach(k=>{NPAR=NF[k];FRL[k].forEach(a=>fixture(...a));FRLP[k].forEach(([x,y,z])=>lamp(x,y,z,K3000,0.7,4));});NPAR=null;
 const SCX0=(ST0+ST1)/2;
@@ -2235,7 +2236,7 @@ const LEG=(function(){const el=document.getElementById('legend'),list=document.g
   if(STEPMODE==='framed')add(img('gf'),'Door step accent strips','Holland Premier · Granite Fusion · ~5" behind each nose, '+(ADIR==='across'?'soldiers cut to fit':'laid lengthwise'));
   if(STEPMODE==='framed')add(img('endc'),'Door step noses + landing frame','Endura fullnose · Dark Charcoal · cut to 8" (1" overhang), mitred corners');
   add(img('endc'),'Coping, stair treads, landing frame','Unilock Endura · Dark Charcoal · Fullnose');
-  add(img('pe_gr'),'Seat walls','Unilock Pisa Edge · Granite');
+  add(img('pxlgr'),'Seat walls','Unilock Pisa XL Smooth · Granite · 3 courses');
   add(img('pxlgr'),PEND==='pier'?'Retaining wall + stair pillars':PEND==='post'?'Retaining wall + stair end posts':'Retaining wall','Unilock Pisa XL Smooth · Granite');
   if(PEND==='post')add(img('endc'),'End post caps','Endura · Dark Charcoal · one piece, 18" x 18", 1" overhang all round');
   if(accent.visible)add(img('pxlcc'),'Accent course','Pisa XL Smooth · Midnight Charcoal · second course down');
@@ -2243,7 +2244,7 @@ const LEG=(function(){const el=document.getElementById('legend'),list=document.g
   if(YSTAIR==='accent'||YSTAIR==='deep'){add(img('endc'),'Yard stair noses','Endura fullnose · Dark Charcoal · cut to 8" (1" overhang)');
     add(img('gf'),'Yard stair accent strips','Holland Premier · Granite Fusion · '+(YSTAIR==='deep'?'8" strip (risers reset 15" apart)':'~5" strip (built 12" spacing)')+', '+(ADIR==='across'?'soldiers':'lengthwise')+', framed by Endura returns at the ends');}
   add(img(rc?'pxlcc':'pxlgr'),'Stair risers','Pisa XL Smooth · '+(rc?'Midnight Charcoal':'Granite'));
-  add(img('endc')+';filter:brightness(.72)','Pillar caps','Unilock Ledgestone · 29⅛" square, dark');
+  add(img('endc')+';filter:brightness(.72)','Pillar caps','Pisa XL Smooth coping, two pieces · ~1" overhang all round');
   add(col('#6e4b36'),'Gazebo','Yardistry 12×14 with Steel · Mocha Brown, black steel trusses, graphite roof');
   if(YSTAIR==='cascade'||YSTAIR==='landcake'||YSTAIR==='terrace'||YSTAIR==='firecircle')add(img('gf'),YSTAIR==='terrace'?'Lower terrace':'Yard landings','Holland Premier · Granite Fusion · 45° herringbone, Endura frame');
   if(FILL)add(col('#6f9a4f'),'Built-up lawn','Topsoil and sod · 12" at the wall, tapering out 12\'');
