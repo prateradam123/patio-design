@@ -679,8 +679,9 @@ const walkB=new T.Group(); walkB.visible=false; scene.add(walkB);
 // front wall: 12'-0" + 2' pier + 5' stair + 2' pier + 14'-0"
 // FW[5] is the drawn 5' stair opening; FW[8] opens it to 8' (2' piers move out 1'-6" each side) for the wide garden stair option
 // FW.np: no stair pillars - the retaining wall and seat walls run right to the 5' stair opening
-// FW.ep: lighter-scale end posts instead of pillars - one Pisa XL unit long (16"), 16" deep so they stand 2" proud of
-// both wall faces (the seat-wall coping dies into them cleanly), one course taller than the seat wall, one-piece cap
+// FW.ep: lighter-scale end posts instead of pillars - one Pisa XL unit long (16"), 14" deep: flush with the retaining
+// wall face on the yard side (it sits on the built wall, so it can't project there) and 2" proud on the patio side,
+// one course taller than the seat wall, one-piece cap overhanging 1" all round
 const FW={5:new T.Group(),8:new T.Group(),np:new T.Group(),ep:new T.Group()}, FWX={5:[ST0,ST1],8:[ST0-1.5,ST1+1.5],np:[ST0,ST1],ep:[ST0,ST1]};
 scene.add(FW[5],FW[8],FW.np,FW.ep); FW[8].visible=FW.np.visible=FW.ep.visible=false;
 let NOPIER=false, PEND='pier';
@@ -694,8 +695,9 @@ const EP={L:16/12,D:16/12,OV:1/12}, EPTOP=SEATTOP+XLC;
 {const [a,b]=FWX.ep,G=FW.ep,zc=Z1-WALL/2;
  [retainRun(WALL,a,Z1-WALL,Z1,{pz:1,px:1,parent:G}),retainRun(b,PW-WALL,Z1-WALL,Z1,{pz:1,nx:1,parent:G})].forEach(m=>m.userData.fw='ep');
  seatRun(WALL,a-EP.L,Z1-WALL,Z1,{from:'start',parent:G}); seatRun(b+EP.L,PW-WALL,Z1-WALL,Z1,{from:'end',parent:G});
- [[a-EP.L,a],[b,b+EP.L]].forEach(([x0,x1])=>{box(x0,x1,BASE,EPTOP,zc-EP.D/2,zc+EP.D/2,M.xlGranite,{vo:BASE,parent:G});
-   box(x0-EP.OV,x1+EP.OV,EPTOP,EPTOP+COP,zc-EP.D/2-EP.OV,zc+EP.D/2+EP.OV,M.copX,{parent:G,uo:x0,vo:zc});});}
+ const pz0=Z1-WALL-2/12,pz1=Z1;
+ [[a-EP.L,a],[b,b+EP.L]].forEach(([x0,x1])=>{box(x0,x1,BASE,EPTOP,pz0,pz1,M.xlGranite,{vo:BASE,parent:G});
+   box(x0-EP.OV,x1+EP.OV,EPTOP,EPTOP+COP,pz0-EP.OV,pz1+EP.OV,M.copX,{parent:G,uo:x0,vo:pz0});});}
 // 2'x2' piers, projecting 6" past both wall faces: 4 Pisa courses + cap = 24" above the patio
 const PIERTOP=BASE+4*XLC, PCAP=3.875/12, PCAPW=29.125/12;
 // Unilock Ledgestone pillar cap (29-1/8" x 29-1/8" x 3-7/8"), one piece, dark, with the pitched edges Ledgestone is cast with
