@@ -232,6 +232,7 @@ body.closed .openbtn{display:flex}
       <button data-ystair="straight" aria-pressed="true">Straight 5'</button>
       <button data-ystair="accent">Endura + accent (as built)</button>
       <button data-ystair="long">Endura + lengthwise strip</button>
+      <button data-ystair="full">Endura full depth, mitred</button>
       <button data-ystair="deep">Deep treads + accent (rebuild)</button>
       <button data-ystair="cake">Wedding cake</button>
       <button data-ystair="cascade">Cascade</button>
@@ -652,8 +653,8 @@ function mcap(o){const {ax,a0,a1,e,sg,y0,y1,w}=o,r=(y1-y0)/2,yc=(y0+y1)/2,N=14,p
   for(let i=0;i<=N;i++){const t=Math.PI/2-Math.PI*i/N;arc.push([r-r*Math.cos(t),yc+r*Math.sin(t),Math.cos(t),Math.sin(t),(w-r)+r*(Math.PI/2-t)]);}
   const sE=(w-r)+Math.PI*r,bot0=[r,y0,0,-1,sE],bot1=[w,y0,0,-1,sE+(w-r)],in0=[w,y0,-1,0,0],in1=[w,y1,-1,0,y1-y0];
   const segs=[[top0,top1]];for(let i=0;i<N;i++)segs.push([arc[i],arc[i+1]]);segs.push([bot0,bot1],[in0,in1]);
-  const A0=d=>a0+(o.m0?d:0),A1=d=>a1-(o.m1?d:0);
-  const V=(al,p)=>ax==='x'?{p:[al,p[1],e-sg*p[0]],n:[0,p[3],sg*p[2]],uv:[al-(o.uo||0),p[4]+.03]}:{p:[e-sg*p[0],p[1],al],n:[sg*p[2],p[3],0],uv:[p[4]+.03,al-(o.vo||0)]};
+  const A0=d=>a0+(o.m0?d:0),A1=d=>a1-(o.m1?d:0),ks=Math.min(1,1.08/sE);   // keep the texture's 14" row joint off the piece
+  const V=(al,p)=>ax==='x'?{p:[al,p[1],e-sg*p[0]],n:[0,p[3],sg*p[2]],uv:[al-(o.uo||0),p[4]*ks+.03]}:{p:[e-sg*p[0],p[1],al],n:[sg*p[2],p[3],0],uv:[p[4]*ks+.03,al-(o.vo||0)]};
   const push=v=>{pos.push(...v.p);nor.push(...v.n);uv.push(...v.uv);};
   const tri=(a,b,c)=>{const u=[b.p[0]-a.p[0],b.p[1]-a.p[1],b.p[2]-a.p[2]],v=[c.p[0]-a.p[0],c.p[1]-a.p[1],c.p[2]-a.p[2]],n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
     const m=[a.n[0]+b.n[0]+c.n[0],a.n[1]+b.n[1]+c.n[1],a.n[2]+b.n[2]+c.n[2]];if(n[0]*m[0]+n[1]*m[1]+n[2]*m[2]>=0){push(a);push(b);push(c);}else{push(a);push(c);push(b);}};
@@ -1285,6 +1286,7 @@ function firePit(G,cx,cz,TL){const R=1.85, H=1.15;
   accent(G,k,L){return B._acc(G,k,L,1,YARD[k].n);},
   deep(G,k,L){const g=gk(k),[n]=best([4,5,6,7],n=>-g(Z1+(n-1)*1.25)/n,.54);return B._acc(G,k,L,1.25,n);},
   long(G,k,L){return B._acc(G,k,L,1,YARD[k].n,{nose:9.125/12,along:true});},
+  full(G,k,L){return B._acc(G,k,L,1,YARD[k].n,{nose:13/12});},
   _acc(G,k,L,TW,n,opt){opt=opt||{};const g=gk(k),r=-g(Z1+(n-1)*TW)/n,{OV}=FR,NOSE=opt.nose||FR.NOSE,IN=NOSE-OV,P={parent:G},PB={parent:G,cast:false},a=ST0,b=ST1,W=(b-a)*12;
     // nose across the front plus a return down each open end, mitred at the corners, so each strip is framed in black
     const step=(top,z0,z1)=>{frame3(G,a-OV,b+OV,z0,z1+OV,top,NOSE);
@@ -2327,6 +2329,7 @@ const LEG=(function(){const el=document.getElementById('legend'),list=document.g
   if(PEND==='post')add(img('endc'),'End post caps','Endura · Dark Charcoal · one piece, 18" x 18", 1" overhang all round');
   if(accent.visible)add(img('pxlcc'),'Accent course','Pisa XL Smooth · Midnight Charcoal · second course down');
   if(YSTAIR==='straight')add(col('#37393c'),'Yard stair treads',YCAPM==='endura'?'Endura fullnose · Dark Charcoal · long units, trimmed to 13" (1" overhang)':'Pisa XL Smooth coping · Midnight Charcoal · square, chamfered edge');
+  if(YSTAIR==='full')add(img('endc'),'Yard stair treads','Endura fullnose · Dark Charcoal · cut to 13" (12" step + 1" overhang), mitred returns down both sides, no paver strip');
   if(YSTAIR==='long'){add(img('endc'),'Yard stair noses','Endura fullnose · Dark Charcoal · cut to 9-1/8" (1" overhang), mitred returns down both sides');
     add(img('gf'),'Yard stair accent strips','Holland Premier · Granite Fusion · one row laid lengthwise, uncut in depth (3-7/8")');}
   if(YSTAIR==='accent'||YSTAIR==='deep'){add(img('endc'),'Yard stair noses','Endura fullnose · Dark Charcoal · cut to 8" (1" overhang)');
