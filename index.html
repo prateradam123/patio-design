@@ -231,6 +231,7 @@ body.closed .openbtn{display:flex}
     <div class="seg wrap" role="group" aria-label="Yard stairs">
       <button data-ystair="straight" aria-pressed="true">Straight 5'</button>
       <button data-ystair="accent">Endura + accent (as built)</button>
+      <button data-ystair="long">Endura + lengthwise strip</button>
       <button data-ystair="deep">Deep treads + accent (rebuild)</button>
       <button data-ystair="cake">Wedding cake</button>
       <button data-ystair="cascade">Cascade</button>
@@ -641,6 +642,40 @@ function cop(x0,x1,y0,y1,z0,z1,mat,o,side,lim){if(!side)return box(x0,x1,y0,y1,z
     if(inset){if(side==='+z')Z1_-=R;else if(side==='-z')Z0_+=R;else if(side==='+x')X1-=R;else X0+=R;}box(X0,X1,y0,y1,Z0_,Z1_,mat,o);};
   seg(A0,l0,false);seg(l0,l1,true);seg(l1,A1,false);
   const e=side==='+z'?z1-R:side==='-z'?z0+R:side==='+x'?x1-R:x0+R;return noseRun(l0,l1,y0,y1,e,side,o);}
+// A coping piece with a fullnose edge and true mitred ends: the half-round profile is swept along the run and each
+// end is cut at 45 degrees (every point of the profile stops as far short of the corner as it sits in from the outer
+// edge), so a front run and a side return close on one clean diagonal with the rounded edges meeting at the corner.
+// o: ax 'x'|'z' (direction of the run), a0..a1 (outer extents along it), e (outer edge), sg (+1/-1: which way the nose
+// faces), y0,y1, w (width of the piece), m0/m1 (mitre the start / end), uo/vo (where the unit joints start).
+function mcap(o){const {ax,a0,a1,e,sg,y0,y1,w}=o,r=(y1-y0)/2,yc=(y0+y1)/2,N=14,pos=[],nor=[],uv=[];
+  const top0=[w,y1,0,1,0],top1=[r,y1,0,1,w-r],arc=[];
+  for(let i=0;i<=N;i++){const t=Math.PI/2-Math.PI*i/N;arc.push([r-r*Math.cos(t),yc+r*Math.sin(t),Math.cos(t),Math.sin(t),(w-r)+r*(Math.PI/2-t)]);}
+  const sE=(w-r)+Math.PI*r,bot0=[r,y0,0,-1,sE],bot1=[w,y0,0,-1,sE+(w-r)],in0=[w,y0,-1,0,0],in1=[w,y1,-1,0,y1-y0];
+  const segs=[[top0,top1]];for(let i=0;i<N;i++)segs.push([arc[i],arc[i+1]]);segs.push([bot0,bot1],[in0,in1]);
+  const A0=d=>a0+(o.m0?d:0),A1=d=>a1-(o.m1?d:0);
+  const V=(al,p)=>ax==='x'?{p:[al,p[1],e-sg*p[0]],n:[0,p[3],sg*p[2]],uv:[al-(o.uo||0),p[4]+.03]}:{p:[e-sg*p[0],p[1],al],n:[sg*p[2],p[3],0],uv:[p[4]+.03,al-(o.vo||0)]};
+  const push=v=>{pos.push(...v.p);nor.push(...v.n);uv.push(...v.uv);};
+  const tri=(a,b,c)=>{const u=[b.p[0]-a.p[0],b.p[1]-a.p[1],b.p[2]-a.p[2]],v=[c.p[0]-a.p[0],c.p[1]-a.p[1],c.p[2]-a.p[2]],n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+    const m=[a.n[0]+b.n[0]+c.n[0],a.n[1]+b.n[1]+c.n[1],a.n[2]+b.n[2]+c.n[2]];if(n[0]*m[0]+n[1]*m[1]+n[2]*m[2]>=0){push(a);push(b);push(c);}else{push(a);push(c);push(b);}};
+  segs.forEach(([p,q])=>{const v00=V(A0(p[0]),p),v01=V(A1(p[0]),p),v10=V(A0(q[0]),q),v11=V(A1(q[0]),q);tri(v00,v01,v10);tri(v01,v11,v10);});
+  [[o.m0,a0,-1],[o.m1,a1,1]].forEach(([m,al,dir])=>{if(m)return;const nrm=ax==='x'?[dir,0,0]:[0,0,dir],fl=q=>{const v=V(al,q);v.n=nrm;return v;},C=fl([w/2,yc,0,0,0]),ring=[top0,...arc,bot1,top0];
+    for(let i=0;i<ring.length-1;i++)tri(C,fl(ring[i]),fl(ring[i+1]));});
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  const m=new T.Mesh(g,ax==='x'?M.copX:M.copZ);if(COLLECT)COLLECT.push(m);m.castShadow=true;m.receiveShadow=true;(o.parent||scene).add(m);return m;}
+// the seam of a mitred corner: a fine dark joint across the top and down round the nose
+const SEAM_MAT=new T.LineBasicMaterial({color:0x0c0c0c});
+function seam(G,xo,zo,sx,top,w){const r=COP/2,yc=top-r,pts=[];   // sx: +1 if the piece runs toward +x from this corner
+  pts.push(new T.Vector3(xo+sx*w,top+.002,zo-w));
+  for(let i=0;i<=10;i++){const t=Math.PI/2-Math.PI*i/10,d=r-(r+.002)*Math.cos(t);pts.push(new T.Vector3(xo+sx*d,yc+(r+.002)*Math.sin(t),zo-d));}
+  const l=new T.Line(new T.BufferGeometry().setFromPoints(pts),SEAM_MAT);G.add(l);
+  const L=(w-r)*Math.SQRT2,pl=new T.Mesh(new T.PlaneGeometry(L,.007),SEAM_MAT);pl.rotation.x=-Math.PI/2;pl.rotation.z=sx>0?Math.PI/4:-Math.PI/4;
+  pl.position.set(xo+sx*(w+r)/2,top+.002,zo-(w+r)/2);G.add(pl);}
+// a nose across the front with a return down each side, mitred at both front corners
+function frame3(G,xo0,xo1,zb,zf,top,w,uo){const P={parent:G,y0:top-COP,y1:top,w};
+  mcap({...P,ax:'x',a0:xo0,a1:xo1,e:zf,sg:1,m0:true,m1:true,uo:uo==null?(xo0+xo1)/2-23.625/24:uo});
+  mcap({...P,ax:'z',a0:zb,a1:zf,e:xo0,sg:-1,m1:true,vo:zb-.05});
+  mcap({...P,ax:'z',a0:zb,a1:zf,e:xo1,sg:1,m1:true,vo:zb-.05});
+  seam(G,xo0,zf,1,top,w);seam(G,xo1,zf,-1,top,w);}
 const retain=[];
 // Pisa XL Smooth is built battered: Unilock's 3 deg batter on a 5-7/8" course = ~5/16" setback per course. The wall is
 // laid course by course, each one stepping back toward the patio from the one below; the top course stays on the design
@@ -891,10 +926,10 @@ function buildDS(S,LDin,opt){opt=opt||{};const LD=LDin/12,key=S+'|'+LDin,o=DSV[k
   {const top=SL-r, z1=Z0+LD, x0=la-OV, x1=lb+OV, zi=z1-IN, xi0=la+IN, xi1=lb-IN;
    box(la,lb,-0.6,top-CH,Z0,z1,M.riser,{...P,uo:BAYC-15.75/24,vo:top-CH});
    if(pisa){pisaCapRow(G,x0,x1,top,z1);box(x0,x1,top-CH,top,Z0,z1+OV-TCAP.D-.004,TCAP_MAT,P);}
-   else{cop(x0,x1,top-COP,top,zi,z1+OV,mX,{...P,uo:BAYC-CU/2,vo:zi},'+z');
-    cop(x0,xi0,top-COP,top,Z0,zi,mZ,{...P,uo:x0,vo:zi},'-x'); cop(xi1,x1,top-COP,top,Z0,zi,mZ,{...P,uo:xi1,vo:zi},'+x');
+   else{if(bull){cop(x0,x1,top-COP,top,zi,z1+OV,mX,{...P,uo:BAYC-CU/2,vo:zi},'+z');
+    cop(x0,xi0,top-COP,top,Z0,zi,mZ,{...P,uo:x0,vo:zi},'-x'); cop(xi1,x1,top-COP,top,Z0,zi,mZ,{...P,uo:xi1,vo:zi},'+x');}
+    else frame3(G,x0,x1,Z0,z1+OV,top,NOSE);
     const w=(xi1-xi0)*12,d=(zi-Z0)*12,hb=S==='herring'||opt.hb||(bull&&d>=15);
-    if(!bull){mitre(G,x0,z1+OV,xi0,zi,top);mitre(G,x1,z1+OV,xi1,zi,top);}
     box(xi0,xi1,top-COP,top-.003,Z0,zi,hb?herringbone(w,d):runBond(w,d),{...PB,uo:xi0,vo:Z0});
     [-2.2,0,2.2].forEach(dx=>o.L[NS].push([BAYC+dx,top-COP-0.12,z1+0.03,0.35,0.06,0.04])); o.LP[NS].push([BAYC,top-COP-0.4,z1+0.9]);}}
   // treads
@@ -903,9 +938,9 @@ function buildDS(S,LDin,opt){opt=opt||{};const LD=LDin/12,key=S+'|'+LDin,o=DSV[k
    if(pisa){pisaCapRow(G,xa-OV,xb+OV,top,zf);
     // the ends: caps turned the other way down each side, square edge out
     box(xa-OV,xa+TD,top-CH,top,Z0,zf+OV-TCAP.D-.004,TCAP_MAT,P); box(xb-TD,xb+OV,top-CH,top,Z0,zf+OV-TCAP.D-.004,TCAP_MAT,P);continue;}
-   cop(xa-OV,xb+OV,top-COP,top,zi,zf+OV,mX,{...P,uo:BAYC-CU/2,vo:zi},'+z');
-   cop(xa-OV,xa+TIN,top-COP,top,Z0,zi,mZ,{...P,uo:xa-OV,vo:zi},'-x'); cop(xb-TIN,xb+OV,top-COP,top,Z0,zi,mZ,{...P,uo:xb-TIN,vo:zi},'+x');
-   if(!bull){mitre(G,xa-OV,zf+OV,xa+TIN,zi,top);mitre(G,xb+OV,zf+OV,xb-TIN,zi,top);}
+   if(bull){cop(xa-OV,xb+OV,top-COP,top,zi,zf+OV,mX,{...P,uo:BAYC-CU/2,vo:zi},'+z');
+   cop(xa-OV,xa+TIN,top-COP,top,Z0,zi,mZ,{...P,uo:xa-OV,vo:zi},'-x'); cop(xb-TIN,xb+OV,top-COP,top,Z0,zi,mZ,{...P,uo:xb-TIN,vo:zi},'+x');}
+   else frame3(G,xa-OV,xb+OV,Z0,zf+OV,top,TIN+OV);
    stripBox(xa+TIN,xb-TIN,top-COP,top-.003,zb,zi,'x',P2);
    stripBox(xa+TIN,xa+TD,top-COP,top-.003,Z0,zb,'z',P2); stripBox(xb-TD,xb-TIN,top-COP,top-.003,Z0,zb,'z',P2);
    [-3,-1,1,3].forEach(dx=>o.L[NS].push([BAYC+dx,top-COP-0.12,zf+0.03,0.35,0.06,0.04])); [-2.5,2.5].forEach(dx=>o.LP[NS].push([BAYC+dx,top-COP-0.4,zf+0.9]));
@@ -1249,11 +1284,12 @@ function firePit(G,cx,cz,TL){const R=1.85, H=1.15;
   // 'deep' resets the risers 15" apart for an 8" soldier strip like the door steps (stair grows ~1.5' into the yard)
   accent(G,k,L){return B._acc(G,k,L,1,YARD[k].n);},
   deep(G,k,L){const g=gk(k),[n]=best([4,5,6,7],n=>-g(Z1+(n-1)*1.25)/n,.54);return B._acc(G,k,L,1.25,n);},
-  _acc(G,k,L,TW,n){const g=gk(k),r=-g(Z1+(n-1)*TW)/n,{NOSE,OV}=FR,IN=NOSE-OV,P={parent:G},PB={parent:G,cast:false},a=ST0,b=ST1,W=(b-a)*12;
+  long(G,k,L){return B._acc(G,k,L,1,YARD[k].n,{nose:9.125/12,along:true});},
+  _acc(G,k,L,TW,n,opt){opt=opt||{};const g=gk(k),r=-g(Z1+(n-1)*TW)/n,{OV}=FR,NOSE=opt.nose||FR.NOSE,IN=NOSE-OV,P={parent:G},PB={parent:G,cast:false},a=ST0,b=ST1,W=(b-a)*12;
     // nose across the front plus a return down each open end, mitred at the corners, so each strip is framed in black
-    const step=(top,z0,z1)=>{cop(a-OV,b+OV,top-COP,top,z1-IN,z1+OV,M.copX,{...P,uo:(a+b)/2-23.625/24,vo:z1-IN},'+z');
-      cop(a-OV,a+IN,top-COP,top,z0,z1-IN,COPZ,{...P,uo:a-OV,vo:z0},'-x'); cop(b-IN,b+OV,top-COP,top,z0,z1-IN,COPZ,{...P,uo:b-IN,vo:z0},'+x');
-      stripBox(a+IN,b-IN,top-COP,top-.003,z0,z1-IN,'x',PB);};
+    const step=(top,z0,z1)=>{frame3(G,a-OV,b+OV,z0,z1+OV,top,NOSE);
+      if(opt.along){const w=(b-a-2*IN)*12,d=(z1-IN-z0)*12;box(a+IN,b-IN,top-COP,top-.003,z0,z1-IN,pavTex(w,d,7.88,d),{...PB,uo:a+IN,vo:z0});}
+      else stripBox(a+IN,b-IN,top-COP,top-.003,z0,z1-IN,'x',PB);};
     box(a,b,-4,-COP,Z1-WALL,Z1,M.riser,{...P,uo:a,vo:-COP}); step(0,Z1-WALL,Z1);
     for(let i=1;i<n;i++){const top=-r*i,z0=Z1+(i-1)*TW,z1=Z1+i*TW;box(a,b,-6.5,top-COP,z0,z1,M.riser,{...P,uo:a,vo:top-COP});step(top,z0,z1);
       nose(L,(a+b)/2-1.4,top,z1);nose(L,(a+b)/2+1.4,top,z1);}
@@ -2291,6 +2327,8 @@ const LEG=(function(){const el=document.getElementById('legend'),list=document.g
   if(PEND==='post')add(img('endc'),'End post caps','Endura · Dark Charcoal · one piece, 18" x 18", 1" overhang all round');
   if(accent.visible)add(img('pxlcc'),'Accent course','Pisa XL Smooth · Midnight Charcoal · second course down');
   if(YSTAIR==='straight')add(col('#37393c'),'Yard stair treads',YCAPM==='endura'?'Endura fullnose · Dark Charcoal · long units, trimmed to 13" (1" overhang)':'Pisa XL Smooth coping · Midnight Charcoal · square, chamfered edge');
+  if(YSTAIR==='long'){add(img('endc'),'Yard stair noses','Endura fullnose · Dark Charcoal · cut to 9-1/8" (1" overhang), mitred returns down both sides');
+    add(img('gf'),'Yard stair accent strips','Holland Premier · Granite Fusion · one row laid lengthwise, uncut in depth (3-7/8")');}
   if(YSTAIR==='accent'||YSTAIR==='deep'){add(img('endc'),'Yard stair noses','Endura fullnose · Dark Charcoal · cut to 8" (1" overhang)');
     add(img('gf'),'Yard stair accent strips','Holland Premier · Granite Fusion · '+(YSTAIR==='deep'?'8" strip (risers reset 15" apart)':'~5" strip (built 12" spacing)')+', '+(ADIR==='across'?'soldiers':'lengthwise')+', framed by Endura returns at the ends');}
   add(img(rc?'pxlcc':'pxlgr'),'Stair risers','Pisa XL Smooth · '+(rc?'Midnight Charcoal':'Granite'));
