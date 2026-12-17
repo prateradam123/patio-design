@@ -287,6 +287,10 @@ body.closed .openbtn{display:flex}
     <div class="row"><label for="t-rug">Gazebo border</label><button class="sw" id="t-rug" role="switch" aria-checked="false"></button></div>
     <div class="row"><label for="t-furn">Furniture</label><button class="sw" id="t-furn" role="switch" aria-checked="true"></button></div>
     <div class="row"><label for="t-gzpow">Gazebo power (conduit + outlets)</label><button class="sw" id="t-gzpow" role="switch" aria-checked="false"></button></div>
+    <div class="seg" role="group" aria-label="Gazebo power side">
+      <button data-gzside="side" aria-pressed="true">Side-yard face</button>
+      <button data-gzside="back">Back-yard face</button>
+    </div>
     <div class="row"><label>Cooking</label></div>
     <div class="seg" role="group" aria-label="Cooking">
       <button data-cook="none" aria-pressed="true">Stored</button>
@@ -1069,18 +1073,28 @@ const GZ_N0=scene.children.length;
  LS_FX=x1+1.5+25/24; swivel(LS_FX,GCZ+4.75,0); swivel(LS_FX,GCZ-4.75,Math.PI);
 })();
 // Power to the gazebo, on the north-west leg (the one in the corner of the seat walls). Buried conduit comes up inside
-// the hollow lower part of the leg and exits on the face toward the front seat wall, on the half nearest the wall corner
+// the hollow lower part of the leg and exits on a face that points at a seat wall, on the half nearest the wall corner
 // (the least visible spot from the patio), into a waist-height GFCI outlet. Schedule 80 conduit then runs up that face
-// into a second outlet mounted on the side of the beam end that sticks out past the leg, tucked under the eave and
-// behind the leg as seen from the patio. Conduit and boxes painted to match. Off by default.
-const gzPowerWrap=new T.Group(), gzPower=new T.Group(); gzPower.visible=false; gzPowerWrap.add(gzPower); scene.add(gzPowerWrap);
+// into a second outlet in the nook between the two beam ends, under the corner of the roof. Painted to match.
+//  side - on the face toward the side yard (west): from the back yard it is only seen in profile
+//  back - on the face toward the back yard (north)
+const gzPowerWrap=new T.Group(), gzPower=new T.Group(), GZP={side:new T.Group(),back:new T.Group()}; let GZSIDE='side';
+gzPower.visible=false; gzPower.add(GZP.side,GZP.back); GZP.back.visible=false; gzPowerWrap.add(gzPower); scene.add(gzPowerWrap);
+function setGzSide(v){GZSIDE=v;GZP.side.visible=v==='side';GZP.back.visible=v==='back';}
 if(!GZROT)(function(){const PNT=new T.MeshStandardMaterial({color:0x4a382d,roughness:.62}),COV=new T.MeshStandardMaterial({color:0x2b2d30,roughness:.35,metalness:.2});
- const P={parent:gzPower},px=GX[1],pz=GZo[1],cx=px+.25,r=.044,y1=3.68,y2=GH+.12;
- const cyl=(x,y,z,len)=>{const m=new T.Mesh(new T.CylinderGeometry(r,r,len,16),PNT);m.position.set(x,y,z);m.castShadow=true;gzPower.add(m);};
- box(px+.07,px+.30,3.3,y1,pz,pz+.17,PNT,P);box(px+.058,px+.312,3.28,y1+.02,pz+.17,pz+.26,COV,P);     // lower outlet, about 42" up
- cyl(cx,(y1+y2)/2,pz+r+.006,y2-y1);                                                                  // conduit up the hidden face
- [4.3,5.6,6.9].forEach(y=>box(cx-.075,cx+.075,y-.025,y+.025,pz,pz+2*r+.016,COV,P));                  // straps
- box(px+.19,px+.36,y2,y2+.38,pz+.02,pz+.25,PNT,P);box(px+.36,px+.45,y2-.02,y2+.40,pz+.008,pz+.262,COV,P);})();   // upper outlet on the side of the beam end
+ const px=GX[1],pz=GZo[1],fx=GXo[1],r=.044,y1=3.68,y2=GH+.12;
+ const cyl=(G,a,b)=>{const A=new T.Vector3(...a),B=new T.Vector3(...b),d=B.clone().sub(A),m=new T.Mesh(new T.CylinderGeometry(r,r,d.length(),16),PNT);
+   m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.clone().normalize());m.castShadow=true;G.add(m);};
+ {const G=GZP.back,P={parent:G},cx=px+.25,cz=pz+r+.006;                        // back (north) face
+  box(px+.07,px+.30,3.3,y1,pz,pz+.17,PNT,P);box(px+.058,px+.312,3.28,y1+.02,pz+.17,pz+.26,COV,P);
+  cyl(G,[cx,y1,cz],[cx,y2,cz]);
+  [4.3,5.6,6.9].forEach(y=>box(cx-.075,cx+.075,y-.025,y+.025,pz,pz+2*r+.016,COV,P));
+  box(px+.19,px+.36,y2,y2+.38,pz+.02,pz+.25,PNT,P);box(px+.36,px+.45,y2-.02,y2+.40,pz+.008,pz+.262,COV,P);}
+ {const G=GZP.side,P={parent:G},cx=fx+r+.006,z0=pz-.06,z1=pz+.03,yb=GH-.34,yc=GH-.08;   // side-yard (west) face
+  box(fx,fx+.17,3.3,y1,pz-.25,pz-.02,PNT,P);box(fx+.17,fx+.26,3.28,y1+.02,pz-.262,pz-.008,COV,P);
+  cyl(G,[cx,y1,z0],[cx,yb,z0]);cyl(G,[cx,yb,z0],[cx,yc,z1]);cyl(G,[cx,yc,z1],[cx,y2,z1]);   // up the face, then a small offset round the beam end
+  [4.3,5.6,6.7].forEach(y=>box(fx,fx+2*r+.016,y-.025,y+.025,z0-.075,z0+.075,COV,P));
+  box(fx-.01,fx+.22,y2,y2+.38,pz-.039,pz+.131,PNT,P);box(fx-.022,fx+.232,y2-.02,y2+.40,pz+.131,pz+.221,COV,P);}})();   // top outlet on the beam end, in the nook
 scene.children.slice(GZ_N0).forEach(o=>o.userData.item='gazebo');
 // Yardistry 12' Gazebo Privacy Wall (mocha brown) on the 12' west side of the gazebo, with a 55" TV facing the seating
 const pwGroup=new T.Group(); pwGroup.visible=true; scene.add(pwGroup);
@@ -1586,6 +1600,8 @@ addEventListener('blur',()=>keys.clear());
 function sw(id,fn){const el=document.getElementById(id);el.addEventListener('click',()=>{const on=el.getAttribute('aria-checked')!=='true';el.setAttribute('aria-checked',on);fn(on);});return el;}
 sw('t-furn',on=>{furn.visible=on;});
 const gzpowSwitch=sw('t-gzpow',on=>{gzPower.visible=on;});
+$$('[data-gzside]').forEach(b=>b.addEventListener('click',()=>{setGzSide(b.dataset.gzside);press('[data-gzside]',b);}));
+window.__gzside=k=>{setGzSide(k);press('[data-gzside]',document.querySelector(`[data-gzside="${k}"]`));};
 window.__gzpow=on=>{if((gzpowSwitch.getAttribute('aria-checked')==='true')!==!!on)gzpowSwitch.click();};
 function setPEnd(v){PEND=v;NOPIER=v!=='pier';applyStair();}
 $$('[data-pend]').forEach(b=>b.addEventListener('click',()=>{setPEnd(b.dataset.pend);press('[data-pend]',b);}));
@@ -2385,7 +2401,7 @@ const LEG=(function(){const el=document.getElementById('legend'),list=document.g
  return {refresh,areas};})();
 window.__legend=()=>{LEG.refresh();return {rows:[...document.querySelectorAll('#lgList .lgr b')].map(b=>b.textContent),area:document.getElementById('lgArea').innerText,a:LEG.areas()};};
 const SWL=['t-p2bed','t-p2pw','t-p2rock','t-accent','t-rug','t-furn','t-fire','t-hbar','t-person','t-legend','t-gzpow'];
-const SGL=['edge','age','cover','cook','deck','seat','umb','season','lights','dims','riser','steps','lift','ystair','fill','ycap','adir','pend','dsld'];
+const SGL=['edge','age','cover','cook','deck','seat','umb','season','lights','dims','riser','steps','lift','ystair','fill','ycap','adir','pend','dsld','gzside'];
 const r2=v=>Math.round(v*100)/100;
 const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const dec=t=>JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/')))));
