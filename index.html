@@ -249,7 +249,15 @@ body.closed .openbtn{display:flex}
     <div class="seg" role="group" aria-label="Door steps">
       <button data-steps="straight" aria-pressed="true">Straight</button>
       <button data-steps="cake">Wedding cake</button>
-      <button data-steps="framed">Framed + inlay</button>
+      <button data-steps="pisa">Pisa caps</button>
+      <button data-steps="frame">Charcoal frame</button>
+      <button data-steps="herring">Frame + herringbone</button>
+      <button data-steps="bull">Bullnose soldiers</button>
+    </div>
+    <div class="row"><label>Door landing</label></div>
+    <div class="seg" role="group" aria-label="Door landing">
+      <button data-dsld="21" aria-pressed="true">21" (as built)</button>
+      <button data-dsld="30">30"</button>
     </div>
     <div class="row"><label>Accent pavers</label></div>
     <div class="seg" role="group" aria-label="Accent pavers">
@@ -828,7 +836,7 @@ const CAKE_LW=7;   // wedding-cake landing: 7'-0" wide, centred on the 6' slider
 // (7" on the block + 1" overhang), mitred round the corners, a row of the charcoal border inside the frame and along the
 // house, and a 45-degree Granite Fusion herringbone field. Each tread below wraps the front and both sides like the
 // wedding cake but 15" deep: 8" of Holland Premier Granite Fusion soldiers behind an 8" Endura fullnose nose.
-function pavTex(w,d,bu,bv){const P=10,c=document.createElement('canvas');c.width=Math.max(8,Math.round(w*P));c.height=Math.max(8,Math.round(d*P));
+function pavTex(w,d,bu,bv,rb){const P=10,c=document.createElement('canvas');c.width=Math.max(8,Math.round(w*P));c.height=Math.max(8,Math.round(d*P));
   const g=c.getContext('2d');g.fillStyle='#8d8b86';g.fillRect(0,0,c.width,c.height);
   const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=8;t.repeat.set(12/w,12/d);
   const img=new Image();img.onload=()=>{const sc=document.createElement('canvas');sc.width=img.width;sc.height=img.height;const sg=sc.getContext('2d');sg.drawImage(img,0,0);
@@ -837,15 +845,14 @@ function pavTex(w,d,bu,bv){const P=10,c=document.createElement('canvas');c.width
         for(let yy=0;yy<SW;yy+=4){let s2=0,m=0;for(let xx=0;xx<SW;xx+=4){s2+=lum(x+xx,y+yy);m++;}const v=s2/m;tot+=v;n++;worst=Math.min(worst,v);}
         for(let xx=0;xx<SW;xx+=4){let s2=0,m=0;for(let yy=0;yy<SW;yy+=4){s2+=lum(x+xx,y+yy);m++;}worst=Math.min(worst,s2/m);}
         const sco=worst-tot/n;if(!best||sco>best[0])best=[sco,x,y];}return best;};
-    for(let i=0;i*bu<w+bu;i++)for(let j=0;j*bv<d+bv;j++){const x=i*bu*P,y=j*bv*P,ww=bu*P,hh=bv*P;
+    for(let i=rb?-1:0;i*bu<w+bu;i++)for(let j=0;j*bv<d+bv;j++){const x=(i+(rb&&j%2?.5:0))*bu*P,y=j*bv*P,ww=bu*P,hh=bv*P;
       const pk=patch();g.drawImage(sc,pk[1],pk[2],SW,SW,x,y,ww,hh);
       const k=Math.random();g.fillStyle=k<.5?`rgba(255,255,255,${k*.08})`:`rgba(0,0,0,${(k-.5)*.12})`;g.fillRect(x,y,ww,hh);
       g.strokeStyle='rgba(30,30,30,.85)';g.lineWidth=1.3;g.strokeRect(x,y,ww,hh);}
     t.needsUpdate=true;};img.src=TEX.gf;return new T.MeshStandardMaterial({map:t,roughness:.9});}
 const stepsF=new T.Group(); scene.add(stepsF); stepsF.visible=false;
-const NF={3:new T.Group(),2:new T.Group()}, FRL={3:[],2:[]}, FRLP={3:[],2:[]}; let STEPMODE='straight';   // FRL: nose light spots, made with the other night lights
-// sized to the steps as built: 30" landing and 12" treads (one Pisa XL block), so ~5" of paver behind each 8" nose
-const FR={LD:2.5,TD:1,NOSE:8/12,OV:1/12};
+const NF={3:new T.Group(),2:new T.Group()}; let STEPMODE='straight';
+const FR={TD:1,NOSE:8/12,OV:1/12};
 // accent strips: pavers either 'across' the strip (soldiers, cut to the strip depth) or 'along' it (lengthwise rows);
 // every strip is registered so the Accent pavers switch can re-lay it
 let ADIR='across'; const STRIPS=[];
@@ -854,32 +861,59 @@ function stripMat(w,d,o){const L=7.88,Wd=3.94,rows=n=>n/Math.max(1,Math.round(n/
   return ADIR==='across'?pavTex(w,d,Math.min(L,w),Wd):pavTex(w,d,w<6?w:rows(w),L);}
 function stripBox(x0,x1,y0,y1,z0,z1,o,P){const w=(x1-x0)*12,d=(z1-z0)*12;if(w<.5||d<.5)return;const m=box(x0,x1,y0,y1,z0,z1,stripMat(w,d,o),{...P,uo:x0,vo:z0});STRIPS.push({m,w,d,o});return m;}
 function setADir(v){ADIR=v;STRIPS.forEach(s=>{if(s.m.parent)s.m.material=stripMat(s.w,s.d,s.o);});}
-[3,2].forEach(NS=>{const r=NS===3?DR:DR2, NT=NS-1, SL=(NT+2)*r, G=STEPG[NS].F=new T.Group(); stepsF.add(G); G.visible=NS===2;
- const {LD,TD,NOSE,OV}=FR, IN=NOSE-OV, CU=23.625/12, P={parent:G}, PB={parent:G,cast:false};
- const la=BAYC-CAKE_LW/2, lb=BAYC+CAKE_LW/2;
- // landing
- {const top=SL-r, z1=Z0+LD, x0=la-OV, x1=lb+OV, zi=z1-IN, xi0=la+IN, xi1=lb-IN;
-  box(la,lb,-0.6,top-COP,Z0,z1,M.riser,{...P,uo:BAYC-15.75/24,vo:top-COP});
-  cop(x0,x1,top-COP,top,zi,z1+OV,M.copX,{...P,uo:BAYC-CU/2,vo:zi},'+z');
-  cop(x0,xi0,top-COP,top,Z0,zi,COPZ,{...P,uo:x0,vo:zi},'-x'); cop(xi1,x1,top-COP,top,Z0,zi,COPZ,{...P,uo:xi1,vo:zi},'+x');
-  // herringbone straight inside the coping frame (no inner border row: the black coping is the frame)
-  const hx0=xi0,hx1=xi1,hz0=Z0,hz1=zi; box(hx0,hx1,top-COP,top-.003,hz0,hz1,herringbone((hx1-hx0)*12,(hz1-hz0)*12),{...PB,uo:hx0,vo:hz0});
-  [-2.2,0,2.2].forEach(dx=>FRL[NS].push([BAYC+dx,top-COP-0.12,z1+0.03,0.35,0.06,0.04])); FRLP[NS].push([BAYC,top-COP-0.4,z1+0.9]);}
- // treads
- for(let k=1;k<=NT;k++){const top=SL-(k+1)*r, xa=la-k*TD, xb=lb+k*TD, zf=Z0+LD+k*TD, zb=zf-TD, zi=zf-IN, P2={parent:G,cast:false};
-  box(xa,xb,-0.6,top-COP,Z0,zf,M.riser,{...P,uo:BAYC-15.75/24,vo:top-COP});
-  cop(xa-OV,xb+OV,top-COP,top,zi,zf+OV,M.copX,{...P,uo:BAYC-CU/2,vo:zi},'+z');
-  cop(xa-OV,xa+IN,top-COP,top,Z0,zi,COPZ,{...P,uo:xa-OV,vo:zi},'-x'); cop(xb-IN,xb+OV,top-COP,top,Z0,zi,COPZ,{...P,uo:xb-IN,vo:zi},'+x');
-  stripBox(xa+IN,xb-IN,top-COP,top-.003,zb,zi,'x',P2);
-  stripBox(xa+IN,xa+TD,top-COP,top-.003,Z0,zb,'z',P2); stripBox(xb-TD,xb-IN,top-COP,top-.003,Z0,zb,'z',P2);
-  [-3,-1,1,3].forEach(dx=>FRL[NS].push([BAYC+dx,top-COP-0.12,zf+0.03,0.35,0.06,0.04])); [-2.5,2.5].forEach(dx=>FRLP[NS].push([BAYC+dx,top-COP-0.4,zf+0.9]));
-  [xa-0.03,xb+0.03].forEach(x=>FRL[NS].push([x,top-COP-0.12,(Z0+zf)/2,0.04,0.06,0.35]));}
- // patio border wraps the bottom tread
- {const TT=NT*TD, zF=Z0+LD+TT, ca=la-TT, cb=lb+TT, PP={cast:false,parent:G};
-  box(ca-B,ca,-0.6,0.02,Z0+B,zF,M.borderZ,{...PP,uo:ca-B,vo:Z0+B}); box(cb,cb+B,-0.6,0.02,Z0+B,zF,M.borderZ,{...PP,uo:cb,vo:Z0+B});
-  box(ca-B,cb+B,-0.6,0.02,zF,zF+B,M.borderX,{...PP,uo:ca-B,vo:zF});}});
-function setSteps(m){STEPMODE=m;const cake=m==='cake',fr=m==='framed';stepsS.visible=phS.visible=m==='straight';stepsW.visible=phW.visible=cake;stepsF.visible=fr;
-  BAYHUG.forEach(o=>o.visible=m==='straight');const n=LIFT>0?2:3;[3,2].forEach(k=>{if(typeof ND!=='undefined'){ND[k].visible=!fr&&k===n;NF[k].visible=fr&&k===n;}});}
+// Door-step looks over the steps as built (Pisa XL Smooth blocks: a 7'-wide landing, and a 12" tread below it that wraps
+// the front and both sides). The landing is 21" deep as built, or pushed out to 30".
+//  pisa    - as planned: Pisa XL coping (3" thick, square edge) as the tread and landing caps
+//  frame   - Endura fullnose (Dark Charcoal) cut to 8" (7" on the block + 1" overhang) round the landing and each tread,
+//            mitred at the corners, Granite Fusion (Holland Premier) running bond inside the landing frame and a strip
+//            behind each tread nose; lights tucked under each nose
+//  herring - the same frame with a herringbone of Granite Fusion inside the landing
+//  bull    - Brussels-style fullnose units (Dark Charcoal, 6" wide) laid front-to-back as soldiers across every tread and
+//            round the landing, mitred corners, Granite Fusion inside the landing (herringbone when there's room)
+const DSTYLES=['pisa','frame','herring','bull']; let DSLD=21; const DSV={};
+const isDS=m=>DSTYLES.includes(m);
+M.bullX=mat(blockTex('endc',6,13,8,1,{stack:true,tile:true,sppi:110,ppi:16,jw:2,joint:'rgba(18,18,18,.9)'}),.8);
+M.bullZ=mat(blockTex('endc',6,13,8,1,{stack:true,tile:true,sppi:110,ppi:16,jw:2,joint:'rgba(18,18,18,.9)',rotate:true}),.8);
+const BULLZ=[M.bullX,M.bullX,M.bullZ,M.bullZ,M.bullX,M.bullX];
+function runBond(w,d){const rows=Math.max(1,Math.round(d/3.94));return pavTex(w,d,7.88,d/rows,true);}
+function buildDS(S,LDin){const LD=LDin/12,key=S+'|'+LDin,o=DSV[key]={g:{},n:{},L:{3:[],2:[]},LP:{3:[],2:[]}};
+ const bull=S==='bull',pisa=S==='pisa',mX=bull?M.bullX:M.copX,mZ=bull?BULLZ:COPZ,{TD,OV}=FR,NOSE=bull?13/12:FR.NOSE,CU=bull?6/12:23.625/12;
+ [3,2].forEach(NS=>{const r=NS===3?DR:DR2, NT=NS-1, SL=(NT+2)*r, G=o.g[NS]=new T.Group(); STEPG[NS].F.add(G); G.visible=false;
+  const IN=NOSE-OV, P={parent:G}, PB={parent:G,cast:false}, la=BAYC-CAKE_LW/2, lb=BAYC+CAKE_LW/2;
+  const CH=pisa?TCAP.H:COP;
+  // landing
+  {const top=SL-r, z1=Z0+LD, x0=la-OV, x1=lb+OV, zi=z1-IN, xi0=la+IN, xi1=lb-IN;
+   box(la,lb,-0.6,top-CH,Z0,z1,M.riser,{...P,uo:BAYC-15.75/24,vo:top-CH});
+   if(pisa){pisaCapRow(G,x0,x1,top,z1);box(x0,x1,top-CH,top,Z0,z1+OV-TCAP.D-.004,TCAP_MAT,P);}
+   else{cop(x0,x1,top-COP,top,zi,z1+OV,mX,{...P,uo:BAYC-CU/2,vo:zi},'+z');
+    cop(x0,xi0,top-COP,top,Z0,zi,mZ,{...P,uo:x0,vo:zi},'-x'); cop(xi1,x1,top-COP,top,Z0,zi,mZ,{...P,uo:xi1,vo:zi},'+x');
+    const w=(xi1-xi0)*12,d=(zi-Z0)*12,hb=S==='herring'||(bull&&d>=15);
+    box(xi0,xi1,top-COP,top-.003,Z0,zi,hb?herringbone(w,d):runBond(w,d),{...PB,uo:xi0,vo:Z0});
+    [-2.2,0,2.2].forEach(dx=>o.L[NS].push([BAYC+dx,top-COP-0.12,z1+0.03,0.35,0.06,0.04])); o.LP[NS].push([BAYC,top-COP-0.4,z1+0.9]);}}
+  // treads
+  for(let k=1;k<=NT;k++){const top=SL-(k+1)*r, xa=la-k*TD, xb=lb+k*TD, zf=Z0+LD+k*TD, zb=zf-TD, zi=zf-IN, P2={parent:G,cast:false};
+   box(xa,xb,-0.6,top-CH,Z0,zf,M.riser,{...P,uo:BAYC-15.75/24,vo:top-CH});
+   if(pisa){pisaCapRow(G,xa-OV,xb+OV,top,zf);
+    // the ends: caps turned the other way down each side, square edge out
+    box(xa-OV,xa+TD,top-CH,top,Z0,zf+OV-TCAP.D-.004,TCAP_MAT,P); box(xb-TD,xb+OV,top-CH,top,Z0,zf+OV-TCAP.D-.004,TCAP_MAT,P);continue;}
+   cop(xa-OV,xb+OV,top-COP,top,zi,zf+OV,mX,{...P,uo:BAYC-CU/2,vo:zi},'+z');
+   cop(xa-OV,xa+IN,top-COP,top,Z0,zi,mZ,{...P,uo:xa-OV,vo:zi},'-x'); cop(xb-IN,xb+OV,top-COP,top,Z0,zi,mZ,{...P,uo:xb-IN,vo:zi},'+x');
+   stripBox(xa+IN,xb-IN,top-COP,top-.003,zb,zi,'x',P2);
+   stripBox(xa+IN,xa+TD,top-COP,top-.003,Z0,zb,'z',P2); stripBox(xb-TD,xb-IN,top-COP,top-.003,Z0,zb,'z',P2);
+   [-3,-1,1,3].forEach(dx=>o.L[NS].push([BAYC+dx,top-COP-0.12,zf+0.03,0.35,0.06,0.04])); [-2.5,2.5].forEach(dx=>o.LP[NS].push([BAYC+dx,top-COP-0.4,zf+0.9]));
+   [xa-0.03,xb+0.03].forEach(x=>o.L[NS].push([x,top-COP-0.12,(Z0+zf)/2,0.04,0.06,0.35]));}
+  // patio border wraps the bottom tread
+  {const TT=NT*TD, zF=Z0+LD+TT, ca=la-TT, cb=lb+TT, PP={cast:false,parent:G};
+   box(ca-B,ca,-0.6,0.02,Z0+B,zF,M.borderZ,{...PP,uo:ca-B,vo:Z0+B}); box(cb,cb+B,-0.6,0.02,Z0+B,zF,M.borderZ,{...PP,uo:cb,vo:Z0+B});
+   box(ca-B,cb+B,-0.6,0.02,zF,zF+B,M.borderX,{...PP,uo:ca-B,vo:zF});}});}
+[3,2].forEach(NS=>{const F=STEPG[NS].F=new T.Group();stepsF.add(F);F.visible=NS===2;});
+DSTYLES.forEach(S=>[21,30].forEach(d=>buildDS(S,d)));
+function applyDS(){const fr=isDS(STEPMODE),n=LIFT>0?2:3;stepsF.visible=fr;
+  Object.entries(DSV).forEach(([key,o])=>{const on=fr&&key===STEPMODE+'|'+DSLD;[3,2].forEach(k=>{o.g[k].visible=on;if(o.n[k])o.n[k].visible=on;});});
+  if(typeof ND!=='undefined')[3,2].forEach(k=>{ND[k].visible=!fr&&k===n;NF[k].visible=fr&&k===n;});}
+function setDSLD(v){DSLD=+v;applyDS();}
+function setSteps(m){if(m==='framed')m='herring';STEPMODE=m;const cake=m==='cake';stepsS.visible=phS.visible=m==='straight';stepsW.visible=phW.visible=cake;
+  BAYHUG.forEach(o=>o.visible=m==='straight');applyDS();}
 function setYCap(m){YCAP.pisa.forEach(o=>o.visible=m==='pisa');YCAP.endura.forEach(o=>o.visible=m==='endura');YCAPM=m;}
 let YCAPM='pisa'; setYCap('pisa');
 // Yardistry 12 x 14 Gazebo with Steel (YM12983), long side along the house, posts 12" off the west and front seat walls.
@@ -1499,7 +1533,9 @@ window.__cook=m=>setCook(m); window.__deck=m=>setDeck(m); window.__umb=m=>setUmb
 $$('[data-umb]').forEach(b=>b.addEventListener('click',()=>{setUmb(b.dataset.umb);press('[data-umb]',b);}));
 sw('t-fire',on=>{flames.forEach(f=>f.visible=on);fireLight.visible=on;});
 $$('[data-steps]').forEach(b=>b.addEventListener('click',()=>{setSteps(b.dataset.steps);press('[data-steps]',b);}));
-window.__steps=k=>{setSteps(k);press('[data-steps]',document.querySelector(`[data-steps="${k}"]`));};
+window.__steps=k=>{if(k==='framed')k='herring';setSteps(k);press('[data-steps]',document.querySelector(`[data-steps="${k}"]`));};
+$$('[data-dsld]').forEach(b=>b.addEventListener('click',()=>{setDSLD(b.dataset.dsld);press('[data-dsld]',b);}));
+window.__dsld=k=>{setDSLD(k);press('[data-dsld]',document.querySelector(`[data-dsld="${k}"]`));};
 $$('[data-ycap]').forEach(b=>b.addEventListener('click',()=>{setYCap(b.dataset.ycap);press('[data-ycap]',b);}));
 $$('[data-adir]').forEach(b=>b.addEventListener('click',()=>{setADir(b.dataset.adir);press('[data-adir]',b);}));
 window.__adir=k=>{setADir(k);press('[data-adir]',document.querySelector(`[data-adir="${k}"]`));};
@@ -1507,7 +1543,7 @@ window.__ycap=k=>{setYCap(k);press('[data-ycap]',document.querySelector(`[data-y
 // patio height: 3 door steps (as drawn) or 2 door steps with the patio one riser (7-3/4") higher and one more yard step.
 // The patio stays put; the house, lawn and neighbor drop by the riser, and the step sets swap.
 function setLift(n){n=+n;const was=LIFT;LIFT=n===2?LIFT2:0;const d=LIFT-was;worldG.position.y=-LIFT;
-  [3,2].forEach(k=>{const on=k===n,o=STEPG[k];o.S.visible=o.W.visible=o.pS.visible=o.pW.visible=o.F.visible=on;ND[k].visible=on&&STEPMODE!=='framed';NF[k].visible=on&&STEPMODE==='framed';});applyStair();
+  [3,2].forEach(k=>{const on=k===n,o=STEPG[k];o.S.visible=o.W.visible=o.pS.visible=o.pW.visible=o.F.visible=on;ND[k].visible=on&&!isDS(STEPMODE);NF[k].visible=on&&isDS(STEPMODE);});applyStair();
   walkB.visible=n===2; doorLamp.position.y=SILL+4-LIFT;
   ['yard','stairs','east','west'].forEach(k=>V[k].p[1]=eye(V[k].p[2])); V.door.p[1]=SILL-LIFT-(LIFT?DR2:DR)+EYE; if(V.neighbor)V.neighbor.p[1]=ground(27)+7.1;
   // standing in the yard, you stay on the lawn (it just dropped); on the patio or the steps you stay where you are
@@ -1580,7 +1616,7 @@ fixture(WALL+0.04,capY,5.4,0.08,0.06,0.5); lamp(WALL+0.7,0.9,5.4,K3000,0.5,5);
   fixture(cx,PIERTOP-0.05,PZ1+0.04,0.5,0.06,0.08); lamp(cx,PIERTOP-0.6,PZ1+0.6,K3000,0.9,6);
   fixture(sx+sd*0.04,PIERTOP-0.05,zc,0.08,0.06,0.5); lamp(sx+sd*0.6,PIERTOP-0.6,zc,K3000,0.6,5);});});NPAR=null;
 const NL={3:new T.Group(),2:new T.Group()}, ND={3:new T.Group(),2:new T.Group()}; nightGroup.add(NL[3],NL[2],ND[3],ND[2],NF[3],NF[2]); NL[2].visible=ND[2].visible=false; NF[3].visible=NF[2].visible=false;
-[3,2].forEach(k=>{NPAR=NF[k];FRL[k].forEach(a=>fixture(...a));FRLP[k].forEach(([x,y,z])=>lamp(x,y,z,K3000,0.7,4));});NPAR=null;
+Object.values(DSV).forEach(o=>[3,2].forEach(k=>{const g=o.n[k]=new T.Group();NF[k].add(g);NPAR=g;o.L[k].forEach(a=>fixture(...a));o.LP[k].forEach(([x,y,z])=>lamp(x,y,z,K3000,0.7,4));}));NPAR=null;
 const SCX0=(ST0+ST1)/2;
 [3,2].forEach(k=>{NPAR=NL[k];for(let i=0;i<YARD[k].n;i++){const top=-YARD[k].rise*i, z=Z1+i+0.01;[ST0+1.1,ST1-1.1].forEach(x=>fixture(x,top-COP-0.22,z,0.35,0.08,0.04));}
  NPAR=ND[k];for(let t=1;t<k+1;t++)[BAY0+1.5,BAY1-1.5].forEach(x=>fixture(x,(k+1-t)*(k===3?DR:DR2)-COP-0.22,Z0+2.5+(t-1)*11/12+0.07,0.35,0.08,0.04));
@@ -2232,9 +2268,12 @@ const LEG=(function(){const el=document.getElementById('legend'),list=document.g
   const rb=document.querySelector('[data-riser][aria-pressed="true"]'),rc=!!rb&&rb.dataset.riser==='xlcc';
   add(img('gf'),'Patio field','Unilock Beacon Hill Smooth · Granite Fusion · random 3-piece');
   add(img('bhdc'),gzRug.visible?'Border + gazebo border':'Border','Unilock Holland Premier · Dark Charcoal · one soldier course');
-  add(img('gf'),'Door landing inlay','Holland Premier · Granite Fusion · 45° herringbone'+(STEPMODE==='framed'?', straight inside the coping frame':''));
-  if(STEPMODE==='framed')add(img('gf'),'Door step accent strips','Holland Premier · Granite Fusion · ~5" behind each nose, '+(ADIR==='across'?'soldiers cut to fit':'laid lengthwise'));
-  if(STEPMODE==='framed')add(img('endc'),'Door step noses + landing frame','Endura fullnose · Dark Charcoal · cut to 8" (1" overhang), mitred corners');
+  if(STEPMODE==='pisa')add(col('#3f4144'),'Door step + landing caps','Pisa XL coping · Midnight Charcoal · 3" thick, square edge');
+  if(['frame','herring','bull'].includes(STEPMODE)){const bl=STEPMODE==='bull';
+   add(img('endc'),bl?'Door step noses + landing border':'Door step noses + landing frame',bl?'Brussels-style fullnose · Dark Charcoal · 6" units laid front-to-back, 1" overhang, mitred corners':'Endura fullnose · Dark Charcoal · cut to 8" (1" overhang), mitred corners');
+   add(img('gf'),'Door landing inside','Holland Premier · Granite Fusion · '+(STEPMODE==='herring'||(bl&&DSLD>=30)?'herringbone':'running bond')+' · landing '+DSLD+'" deep');
+   if(!bl)add(img('gf'),'Door step accent strips','Holland Premier · Granite Fusion · ~5" behind each nose, '+(ADIR==='across'?'soldiers cut to fit':'laid lengthwise'));
+   add(col('#ffd98a'),'Step lights','Low-voltage lights tucked under each nose');}
   add(img('endc'),'Coping, stair treads, landing frame','Unilock Endura · Dark Charcoal · Fullnose');
   add(img('pxlgr'),'Seat walls','Unilock Pisa XL Smooth · Granite · 3 courses');
   add(img('pxlgr'),PEND==='pier'?'Retaining wall + stair pillars':PEND==='post'?'Retaining wall + stair end posts':'Retaining wall','Unilock Pisa XL Smooth · Granite');
@@ -2278,7 +2317,7 @@ const LEG=(function(){const el=document.getElementById('legend'),list=document.g
  return {refresh,areas};})();
 window.__legend=()=>{LEG.refresh();return {rows:[...document.querySelectorAll('#lgList .lgr b')].map(b=>b.textContent),area:document.getElementById('lgArea').innerText,a:LEG.areas()};};
 const SWL=['t-p2bed','t-p2pw','t-p2rock','t-accent','t-rug','t-furn','t-fire','t-hbar','t-person','t-legend'];
-const SGL=['edge','age','cover','cook','deck','seat','umb','season','lights','dims','riser','steps','lift','ystair','fill','ycap','adir','pend'];
+const SGL=['edge','age','cover','cook','deck','seat','umb','season','lights','dims','riser','steps','lift','ystair','fill','ycap','adir','pend','dsld'];
 const r2=v=>Math.round(v*100)/100;
 const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const dec=t=>JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/')))));
