@@ -293,6 +293,11 @@ body.closed .openbtn{display:flex}
       <button data-wcap="pisa" aria-pressed="true">Pisa XL (as built)</button>
       <button data-wcap="endura">Endura fullnose</button>
     </div>
+    <div class="row"><label>Pillar caps</label></div>
+    <div class="seg" role="group" aria-label="Pillar caps">
+      <button data-pcap="match" aria-pressed="true">Match wall caps</button>
+      <button data-pcap="dark">Charcoal</button>
+    </div>
     <div class="row"><label for="t-accent">Charcoal accent course</label><button class="sw" id="t-accent" role="switch" aria-checked="true"></button></div>
     <div class="row"><label>Stair ends</label></div>
     <div class="seg" role="group" aria-label="Stair ends">
@@ -798,7 +803,7 @@ function pillarCap(cx,cz,PG,w=PCAPW,d=PCAPW){const h=w/2,hd=d/2, sh=new T.Shape(
   const m=new T.Mesh(g,M.ledge);m.castShadow=m.receiveShadow=true;(PG||scene).add(m);return m;}
 [5,8].forEach(k=>{const [s0,s1]=FWX[k];[[s0-PLW,s0],[s1,s1+PLW]].forEach(([a,b])=>{const m=box(a,b,-7,PIERTOP,PZ0,PZ1,M.xlGranite,{vo:BASE,parent:FW[k]});
   m.userData.fw=k;retain.push(m);PIERS.push({a,b,z0:PZ0,z1:PZ1,parent:FW[k]});WCAP.endura.push(pillarCap((a+b)/2,(PZ0+PZ1)/2,FW[k],PLW+2/12,PZ1-PZ0+2/12));
-  const zc=(PZ0+PZ1)/2;wcapRun(FW[k],'x',a-1/12,b+1/12,PZ0-1/12,zc-.004,PIERTOP);wcapRun(FW[k],'x',a-1/12,b+1/12,zc+.004,PZ1+1/12,PIERTOP);});});
+  const zc=(PZ0+PZ1)/2;[[PZ0-1/12,zc-.004],[zc+.004,PZ1+1/12]].forEach(([c0,c1])=>wcapRun(FW[k],'x',a-1/12,b+1/12,c0,c1,PIERTOP).userData.pier=true);});});
 // optional accent: the top retaining course (the one at patio level, right under the seat wall) in Charcoal Pisa XL Smooth.
 // Same unit and setback as the Granite courses, so the joints line up; it wraps the stair piers at the same course.
 const accent=new T.Group(); scene.add(accent);
@@ -826,14 +831,14 @@ retain.forEach(m=>{m.geometry.computeBoundingBox();const b=m.geometry.boundingBo
 //  gate  - as plain, with the two stair pillars all Charcoal
 //  split - Charcoal retaining wall up to the patio floor, Granite seat wall above it
 //  bench - Granite retaining wall, whole seat wall in Charcoal, Granite caps
-const WLK={topS:[],topP:[],midP:[],allS:[],allP:[],lowP:[]}; let WALLLOOK='built', WCAPSEL='pisa';
+const WLK={topS:[],topP:[],midP:[],allS:[],allP:[],lowP:[]}; let WALLLOOK='built', WCAPSEL='pisa', PCAPSEL='match';
 (function(){const e=.006,add=(L,x0,x1,y0,y1,z0,z1,par)=>{const m=box(x0-e,x1+e,y0,y1,z0-e,z1+e,M.xlCharcoal,{vo:BASE,cast:false,...(par?{parent:par}:{})});m.visible=false;L.push(m);};
  SEATRUNS.forEach(r=>{add(WLK.topS,r.x0,r.x1,BASE+2*XLC,SEATTOP-.002,r.z0,r.z1,r.parent);add(WLK.allS,r.x0,r.x1,BASE,SEATTOP-.002,r.z0,r.z1,r.parent);});
  PIERS.forEach(r=>{add(WLK.midP,r.a,r.b,BASE+2*XLC,BASE+3*XLC,r.z0,r.z1,r.parent);add(WLK.topP,r.a,r.b,PIERTOP-XLC,PIERTOP-.002,r.z0,r.z1,r.parent);add(WLK.allP,r.a,r.b,-7,PIERTOP-.002,r.z0,r.z1,r.parent);add(WLK.lowP,r.a,r.b,-7,BASE,r.z0,r.z1,r.parent);});})();
 function applyWall(){const w=WALLLOOK,on=(L,v)=>L.forEach(m=>m.visible=v),gr=['both','wrap','top','bench'].includes(w);
   on(WLK.topS,['both','wrap','top'].includes(w));on(WLK.midP,w==='wrap'||w==='both');on(WLK.topP,w==='top'||w==='both');on(WLK.allS,w==='bench');on(WLK.allP,w==='gate');on(WLK.lowP,w==='split');
   RETALL.forEach(m=>m.material=w==='split'?M.xlCharcoal:M.xlGranite);
-  WCAP.pisa.forEach(m=>{m.material=gr?M.wcapGr:TCAP_MAT;m.visible=WCAPSEL==='pisa';});WCAP.endura.forEach(m=>m.visible=WCAPSEL==='endura');}
+  WCAP.pisa.forEach(m=>{m.material=(m.userData.pier&&PCAPSEL==='dark'?false:gr)?M.wcapGr:TCAP_MAT;m.visible=WCAPSEL==='pisa';});WCAP.endura.forEach(m=>m.visible=WCAPSEL==='endura');}
 applyWall();
 
 // yard stair: 5 risers of ~7-5/8" from the patio to the lawn, 12" treads, Pisa Granite risers + Endura treads
@@ -1701,6 +1706,8 @@ function setWallLook(k){WALLLOOK=k;applyWall();__accent(k==='built');__riser(k==
 $$('[data-wlook]').forEach(b=>b.addEventListener('click',()=>{setWallLook(b.dataset.wlook);press('[data-wlook]',b);}));
 window.__wlook=k=>{setWallLook(k);press('[data-wlook]',document.querySelector(`[data-wlook="${k}"]`));};
 $$('[data-wcap]').forEach(b=>b.addEventListener('click',()=>{WCAPSEL=b.dataset.wcap;applyWall();press('[data-wcap]',b);}));
+$$('[data-pcap]').forEach(b=>b.addEventListener('click',()=>{PCAPSEL=b.dataset.pcap;applyWall();press('[data-pcap]',b);}));
+window.__pcap=k=>{PCAPSEL=k;applyWall();press('[data-pcap]',document.querySelector(`[data-pcap="${k}"]`));};
 window.__wcap=k=>{WCAPSEL=k;applyWall();press('[data-wcap]',document.querySelector(`[data-wcap="${k}"]`));};
 let toHouse=false;
 function setHouseEdge(m){const was=toHouse;toHouse=m==='pavers';if(was!==toHouse)fieldFor(toHouse);if(typeof dimsMode!=='undefined'&&dimsMode==='grid')buildGrid(toHouse?0:Z0);pavHouse.visible=toHouse;houseBorder.visible=!toHouse;rockStrip.visible=!toHouse;rockEnds.visible=false;rockEdges.visible=!toHouse;rockVis();if(typeof applyP2==='function'&&typeof P2!=='undefined')applyP2();}
@@ -2417,7 +2424,8 @@ const LEG=(function(){const el=document.getElementById('legend'),list=document.g
    if(!bl)add(img('gf'),'Door step accent strips','Holland Premier · Granite Fusion · ~5" behind each nose, '+(ADIR==='across'?'soldiers cut to fit':'laid lengthwise'));
    add(col('#ffd98a'),'Step lights','Low-voltage lights tucked under each nose');}
   {const lt=['both','wrap','top','bench'].includes(WALLLOOK);
-   if(WCAPSEL==='pisa')add(lt?img('pxlgr'):col('#3f4144'),'Wall + pillar caps','Pisa XL Smooth coping · '+(lt?'Granite':'Midnight Charcoal')+' · 3" thick, square edge');
+   const pd=lt&&PCAPSEL==='dark'&&PEND==='pier';if(pd&&WCAPSEL==='pisa')add(col('#3f4144'),'Pillar caps','Pisa XL Smooth coping · Midnight Charcoal');
+   if(WCAPSEL==='pisa')add(lt?img('pxlgr'):col('#3f4144'),pd?'Wall caps':'Wall + pillar caps','Pisa XL Smooth coping · '+(lt?'Granite':'Midnight Charcoal')+' · 3" thick, square edge');
    else add(img('endc'),'Wall + pillar caps','Unilock Endura · Dark Charcoal · Fullnose');
    add(img(WALLLOOK==='bench'?'pxlcc':'pxlgr'),'Seat walls','Pisa XL Smooth · '+(WALLLOOK==='bench'?'Midnight Charcoal':'Granite')+' · 3 courses'+(['both','wrap','top'].includes(WALLLOOK)?', top one Midnight Charcoal'+(WALLLOOK==='wrap'?', carried round the pillars':WALLLOOK==='both'?', carried round the pillars and repeated under the pillar caps':''):''));
    if(WALLLOOK==='gate')add(img('pxlcc'),'Stair pillars','Pisa XL Smooth · Midnight Charcoal');
@@ -2465,7 +2473,7 @@ const LEG=(function(){const el=document.getElementById('legend'),list=document.g
  return {refresh,areas};})();
 window.__legend=()=>{LEG.refresh();return {rows:[...document.querySelectorAll('#lgList .lgr b')].map(b=>b.textContent),area:document.getElementById('lgArea').innerText,a:LEG.areas()};};
 const SWL=['t-p2bed','t-p2pw','t-p2rock','t-accent','t-rug','t-furn','t-fire','t-hbar','t-person','t-legend','t-gzpow'];
-const SGL=['edge','age','cover','cook','deck','seat','umb','season','lights','dims','riser','steps','lift','ystair','fill','ycap','adir','pend','dsld','gzside','wcap','wlook'];
+const SGL=['edge','age','cover','cook','deck','seat','umb','season','lights','dims','riser','steps','lift','ystair','fill','ycap','adir','pend','dsld','gzside','wcap','wlook','pcap'];
 const r2=v=>Math.round(v*100)/100;
 const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const dec=t=>JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/')))));
