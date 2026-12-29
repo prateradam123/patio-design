@@ -280,6 +280,7 @@ body.closed .openbtn{display:flex}
     <div class="row"><label>Wall look</label></div>
     <div class="seg" role="group" aria-label="Wall look">
       <button data-wlook="built" aria-pressed="true">As built (stripe)</button>
+      <button data-wlook="both">Dark row through pillars + under pillar caps</button>
       <button data-wlook="wrap">Dark row through pillars, light caps</button>
       <button data-wlook="top">Dark row under every cap, light caps</button>
       <button data-wlook="plain">All Granite, dark stairs</button>
@@ -819,7 +820,8 @@ retain.forEach(m=>{m.geometry.computeBoundingBox();const b=m.geometry.boundingBo
 // Wall looks (Pisa XL block + Pisa XL caps only): where the Charcoal block goes, and the cap colour.
 //  built - as built: one Charcoal course, second one down from the patio, Charcoal caps
 //  wrap  - top seat-wall course in Charcoal, carried round the pillars at the same height, Granite caps
-//  top   - same, but on the pillars the Charcoal course is the top one, right under their caps
+//  both  - as wrap, plus the top pillar course in Charcoal too, so there is a dark row under every cap
+//  top   - as wrap, but on the pillars only the Charcoal course is the top one, right under their caps
 //  plain - all Granite walls, Charcoal caps, Charcoal stair risers
 //  gate  - as plain, with the two stair pillars all Charcoal
 //  split - Charcoal retaining wall up to the patio floor, Granite seat wall above it
@@ -828,8 +830,8 @@ const WLK={topS:[],topP:[],midP:[],allS:[],allP:[],lowP:[]}; let WALLLOOK='built
 (function(){const e=.006,add=(L,x0,x1,y0,y1,z0,z1,par)=>{const m=box(x0-e,x1+e,y0,y1,z0-e,z1+e,M.xlCharcoal,{vo:BASE,cast:false,...(par?{parent:par}:{})});m.visible=false;L.push(m);};
  SEATRUNS.forEach(r=>{add(WLK.topS,r.x0,r.x1,BASE+2*XLC,SEATTOP-.002,r.z0,r.z1,r.parent);add(WLK.allS,r.x0,r.x1,BASE,SEATTOP-.002,r.z0,r.z1,r.parent);});
  PIERS.forEach(r=>{add(WLK.midP,r.a,r.b,BASE+2*XLC,BASE+3*XLC,r.z0,r.z1,r.parent);add(WLK.topP,r.a,r.b,PIERTOP-XLC,PIERTOP-.002,r.z0,r.z1,r.parent);add(WLK.allP,r.a,r.b,-7,PIERTOP-.002,r.z0,r.z1,r.parent);add(WLK.lowP,r.a,r.b,-7,BASE,r.z0,r.z1,r.parent);});})();
-function applyWall(){const w=WALLLOOK,on=(L,v)=>L.forEach(m=>m.visible=v),gr=['wrap','top','bench'].includes(w);
-  on(WLK.topS,w==='top'||w==='wrap');on(WLK.midP,w==='wrap');on(WLK.topP,w==='top');on(WLK.allS,w==='bench');on(WLK.allP,w==='gate');on(WLK.lowP,w==='split');
+function applyWall(){const w=WALLLOOK,on=(L,v)=>L.forEach(m=>m.visible=v),gr=['both','wrap','top','bench'].includes(w);
+  on(WLK.topS,['both','wrap','top'].includes(w));on(WLK.midP,w==='wrap'||w==='both');on(WLK.topP,w==='top'||w==='both');on(WLK.allS,w==='bench');on(WLK.allP,w==='gate');on(WLK.lowP,w==='split');
   RETALL.forEach(m=>m.material=w==='split'?M.xlCharcoal:M.xlGranite);
   WCAP.pisa.forEach(m=>{m.material=gr?M.wcapGr:TCAP_MAT;m.visible=WCAPSEL==='pisa';});WCAP.endura.forEach(m=>m.visible=WCAPSEL==='endura');}
 applyWall();
@@ -2414,10 +2416,10 @@ const LEG=(function(){const el=document.getElementById('legend'),list=document.g
    add(img('gf'),'Door landing inside','Holland Premier · Granite Fusion · '+(STEPMODE==='herring'||(bl&&DSLD>=30)?'herringbone':'running bond')+' · landing '+DSLD+'" deep');
    if(!bl)add(img('gf'),'Door step accent strips','Holland Premier · Granite Fusion · ~5" behind each nose, '+(ADIR==='across'?'soldiers cut to fit':'laid lengthwise'));
    add(col('#ffd98a'),'Step lights','Low-voltage lights tucked under each nose');}
-  {const lt=['wrap','top','bench'].includes(WALLLOOK);
+  {const lt=['both','wrap','top','bench'].includes(WALLLOOK);
    if(WCAPSEL==='pisa')add(lt?img('pxlgr'):col('#3f4144'),'Wall + pillar caps','Pisa XL Smooth coping · '+(lt?'Granite':'Midnight Charcoal')+' · 3" thick, square edge');
    else add(img('endc'),'Wall + pillar caps','Unilock Endura · Dark Charcoal · Fullnose');
-   add(img(WALLLOOK==='bench'?'pxlcc':'pxlgr'),'Seat walls','Pisa XL Smooth · '+(WALLLOOK==='bench'?'Midnight Charcoal':'Granite')+' · 3 courses'+(WALLLOOK==='top'||WALLLOOK==='wrap'?', top one Midnight Charcoal'+(WALLLOOK==='wrap'?', carried round the pillars':''):''));
+   add(img(WALLLOOK==='bench'?'pxlcc':'pxlgr'),'Seat walls','Pisa XL Smooth · '+(WALLLOOK==='bench'?'Midnight Charcoal':'Granite')+' · 3 courses'+(['both','wrap','top'].includes(WALLLOOK)?', top one Midnight Charcoal'+(WALLLOOK==='wrap'?', carried round the pillars':WALLLOOK==='both'?', carried round the pillars and repeated under the pillar caps':''):''));
    if(WALLLOOK==='gate')add(img('pxlcc'),'Stair pillars','Pisa XL Smooth · Midnight Charcoal');
    if(WALLLOOK==='split')add(img('pxlcc'),'Retaining wall','Pisa XL Smooth · Midnight Charcoal, up to the patio floor');}
   if(WALLLOOK!=='split')add(img('pxlgr'),PEND==='pier'&&WALLLOOK!=='gate'?'Retaining wall + stair pillars':PEND==='post'?'Retaining wall + stair end posts':'Retaining wall','Unilock Pisa XL Smooth · Granite');
